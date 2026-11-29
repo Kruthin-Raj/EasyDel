@@ -1,62 +1,95 @@
 # EasyDel — Delivery Agent Route Management Platform
 
-A route management platform for recurring delivery work (newspapers, milk, food
-subscriptions, parcels). Built on an **open, free-first mapping stack** —
-OpenStreetMap + MapLibre + OSRM — with Google Maps / Waze / Apple Maps used only
-as optional turn-by-turn handoff, never as the core routing engine.
+**Your 5:30 AM delivery beat, captured once and shared with anyone.**
+
+Built on an **open, free-first mapping stack** — **OpenStreetMap + MapLibre GL +
+OSRM** — with Google Maps / Waze / Apple Maps used only as an optional secondary
+external turn-by-turn handoff, never as the core routing or map engine.
+
+---
+
+## Why EasyDel exists (the story)
+
+If you have ever covered an early-morning **newspaper, milk, meal-box, or
+neighbourhood parcel beat**, you already know standard map apps are not enough.
+Pin-dropping an address does not tell a rider that *“Green Residency’s main
+gate is padlocked before 06:30 — use the blue side wicket gate”*, *“leave 2
+copies with the watchman and 1 fruit box on floor 2, unit 204”*, or *“customer is
+back from trip today — resume morning drop.”*
+
+Normally, all of that local beat knowledge lives only inside one regular
+delivery rider’s head. When a friend covers your beat or a new rider joins, they
+spend mornings calling in the dark, missing doors, and counting bags by hand.
+
+**EasyDel turns tacit beat knowledge into a live, shareable, offline-ready
+delivery companion:**
+
+1. **Capture the beat once — however you prefer.**
+   Ride the round and tap **Record** to log GPS pins, doorstep photos, access
+   clues, and item counts on a live **MapLibre + OpenStreetMap** trail — or
+   build routes in seconds by pasting **Google / Apple / Waze / OSM map links**,
+   importing a **CSV**, or picking from your **Active Locations**.
+2. **Share any route or stop with an 8-character code.**
+   Want someone else to cover your beat tomorrow? Hand them one short,
+   unambiguous code (no ambiguous `0/O` or `1/I/L`). No admin dispatchers, no
+   tracking spreadsheets — peers import the route or individual stop into their
+   own private workspace immediately.
+3. **Memorize the houses before you roll out.**
+   Before starting the morning shift, step through **Memorize & Quiz Mode**:
+   house photos, gate notes, exact drop quantities, and the **OpenStreetMap +
+   OSRM** route map let new riders practice every stop until they know the whole
+   streak by heart.
+4. **Deliver smoothly — even in signal dead zones.**
+   Open **Start Route** to preview the full **MapLibre + OSRM** road path, then
+   work stops in optimised order with live OSRM next-stop routing, north-up /
+   heading-up map rotation, geofence checks, *"still in your bag"* remainder
+   reminders, next-visit reminders for tomorrow, and full **WatermelonDB SQLite
+   offline support** on Android that syncs automatically once signal returns.
+
+### How it helps & why try installing it
+
+- **No expensive map API lock-in:** Core maps and road optimisation run on OpenStreetMap, MapLibre GL, and OSRM (self-hostable anytime).
+- **Private & peer-friendly:** Your delivery runs, history, and personal notes stay strictly yours — built as a companion tool for riders, never fleet surveillance.
+- **Try the Android APK in 30 seconds:** Grab the latest `app-release.apk` from **GitHub Releases** (or `/download-app` on your deployed site), enable *Install from unknown apps*, and tap **Continue without login** to test the built-in `DEMO2026` route offline right away—or enter any teammate’s 8-character share code.
 
 ---
 
 ## Project status
 
-Verified state as of **07 Sep 2026** — every claim here was checked by running
-the command, not assumed.
+Verified against live builds, database migrations, and automated checks as of
+**29 Nov 2026**:
 
 | Component | Status | Detail |
 |---|---|---|
-| `apps/web` | ✅ **Working** | The whole product: auth, recording, routing, delivery runs |
-| Supabase Postgres | ✅ Migrated | 6 migrations, 17 models |
-| Supabase Storage | ✅ Working | Private bucket, signed URLs for checkpoint photos |
-| Route optimiser | ✅ Working | Nearest-neighbour + 2-opt, OSRM for road distances |
-| Auth | ✅ Working | Self-hosted: scrypt passwords, email OTP, password reset |
-| `apps/api` (NestJS) | ❌ Does not compile | 30 TypeScript errors. **Not used** — the web app talks to Postgres directly |
-| `apps/mobile` | ❌ Skeleton | 3 of 16 screens, no build pipeline |
+| `apps/web` | ✅ **Working** | Full Next.js 16 App Router console + `/api/mobile/*` JSON APIs |
+| Supabase Postgres | ✅ Migrated | 11 migrations, 20 models, 7 enums (`packages/database`) |
+| Supabase Storage | ✅ Working | Private bucket (`delivery-proofs`), short-lived signed URLs for checkpoint photos |
+| Route optimiser | ✅ Working | Nearest-neighbour + 2-opt, OSRM road distances & geometry; works for all active locations |
+| Auth | ✅ Working | Self-hosted scrypt passwords, email OTP, password reset, optional Google OAuth, mobile Bearer tokens + Guest Mode |
+| `apps/mobile` | ✅ **Working** | Expo 57 / React Native 0.86 offline-first Android app + WatermelonDB SQLite + embedded MapLibre/OSM + OSRM maps |
+| CI & APK Pipeline | ✅ Working | GitHub Actions `PR Checks` + `Build Android APK` workflow + `/download-app` + `/api/app-release` |
+| `apps/api` (NestJS) | ⚠️ Legacy / unused | Web and mobile talk directly to Postgres and `/api/mobile/*` in `apps/web` |
 | `packages/ui`, `packages/validation` | ❌ Empty | `package.json` only |
 
-**Tests:** 91 unit + integration passing. The Playwright suite still references
-the removed demo accounts and needs rewriting.
+**Tests:** `144` unit + integration Vitest tests passing across `11` files (`pnpm --filter web test`), plus ESLint (`0` errors), database & web/mobile TypeScript checks, Next.js production build, Expo web export check, and CI E2E scripts (`apps/web/tests/e2e/isolation.mjs`, `apps/web/tests/e2e/features.mjs`).
 
 ### What works end to end
 
-Each of these was driven start to finish in a browser, not just built:
+Each of these flows is implemented and tested across web and mobile:
 
-- **Sign up → email OTP → sign in → password reset.** Passwords are scrypt-hashed
-  locally; codes and reset tokens are stored hashed, expire, and are single-use.
-- **Day one: record a round by driving it.** Live map, GPS trail, a checkpoint
-  per house with photo, package type, quantity, notes and a note for next visit.
-- **Day two: run the route.** Navigation map with the road path from OSRM,
-  north-up/heading-up toggle, mark delivered, skip or fail with a reason, report
-  a problem, geofence warning, cancel the run.
-- **The photo taken on day one appears on the stop card on day two**, served
-  through a short-lived signed URL.
-- **Build a route from pasted map links.** Google, Apple, Waze, or plain
-  coordinates. Preview on a map, then create a round trip or add to an existing
-  route.
-- **Edit routes.** Add stops by link or from a saved checkpoint, remove stops,
-  re-optimise. Every change writes a new version; history never changes
-  retroactively.
+- **Sign up → email OTP → sign in → password reset** (plus optional Google OAuth and mobile Guest Mode `"Continue without login"`). Passwords are scrypt-hashed locally; codes and reset tokens are stored SHA-256 hashed, expire, and are single-use.
+- **Day one: record a round by driving it.** Live MapLibre + OpenStreetMap map, GPS trail, checkpoints per house with photo, package type, quantity, notes, entrance/security clues, and a note for next visit.
+- **Peer route & location sharing via 8-character codes.** Every route and saved location has a unique 8-character Base-31 code (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`). Anyone can preview via code or `/share/[code]`, save to their private list, or clone an editable copy. Every signed-in rider has equal capabilities (no admin route-assignment or live fleet surveillance).
+- **Memorize before delivering.** Interactive flashcard deck + **Quiz Mode**, progress bar, house photos, keyboard shortcuts (`ArrowLeft`/`ArrowRight`/`Space` on web), and OpenStreetMap + OSRM overview map across web and mobile.
+- **Day two: run the route.** Pre-start **MapLibre + OpenStreetMap + OSRM** overview map on the **Start route** screen, live **RunMap** with OSRM road path, north-up/heading-up toggle, geofence check, bag remainder reminder, mark delivered / skip / fail with reason, undo outcomes, report problem, and cancel while keeping recorded outcomes. Optional external Google Maps links remain strictly secondary.
+- **The photo taken on day one appears on the stop card on day two**, served through a short-lived signed URL.
+- **Build routes from pasted map links or active locations.** Parse Google, Apple, Waze, OpenStreetMap links, or plain coordinates (including shortened `maps.app.goo.gl`), or build directly from `ACTIVE` saved locations (automatically assigning a default package item when none exists).
+- **Edit routes & manage locations.** Add stops by map link, 8-char code, or saved locations; remove stops; pause/resume locations; edit item quantities; re-optimise. Every route edit writes a new immutable `RouteVersion`; history never changes retroactively.
+- **Offline mobile app & direct APK download.** Sync workspace to WatermelonDB SQLite for low-connectivity beats, deliver offline with idempotent `/api/mobile/runs/sync`, view embedded MapLibre + OSM + OSRM maps (`OsmRouteMap`, with offline SVG fallback), and download APKs via `/download-app`.
 
 ### Architectural note
 
-The web app talks to **Postgres directly** via Server Components and Server
-Actions. It does not go through the NestJS API. That was a deliberate call: it
-made the product work without first fixing the API's 30 compile errors. The API
-remains in the repo as the intended mobile backend.
-
-### Not built yet
-
-Offline queue and sync, proof-of-delivery photos, address geocoding, recurring
-route templates, and the mobile app.
+The Next.js app (`apps/web`) talks to **Postgres directly** via Server Components and Server Actions for browser sessions and exposes Bearer-authenticated `/api/mobile/*` JSON endpoints for `apps/mobile`. Every rider operates as an independent peer with strict per-user isolation (`createdById` / `SavedRoute`) rather than admin-assigned driver hierarchies.
 
 ---
 
@@ -65,11 +98,11 @@ route templates, and the mobile app.
 ```
 EasyDel/                        pnpm workspace + turborepo
 ├── apps/
-│   ├── api/                    NestJS 12 (ESM, nodenext) — REST API
-│   ├── web/                    Next.js 16 (App Router) — admin dashboard
-│   └── mobile/                 Expo / React Native — delivery agent app
+│   ├── web/                    Next.js 16 (App Router) — Web platform + /api/mobile/* BFF
+│   ├── mobile/                 Expo 57 / React Native — Offline-first Android delivery app
+│   └── api/                    NestJS 12 (ESM, nodenext) — legacy unused API scaffold
 └── packages/
-    ├── database/               Prisma schema + shared PrismaClient
+    ├── database/               Prisma schema + shared PrismaClient + 11 migrations
     ├── routing/                RoutingProvider interface + OSRMRoutingProvider
     ├── types/                  Shared TypeScript types
     ├── ui/                     (empty — planned shared components)
@@ -81,10 +114,10 @@ EasyDel/                        pnpm workspace + turborepo
 | Concern | Implementation | Swappable via |
 |---|---|---|
 | Geo data | OpenStreetMap | — |
-| Rendering | MapLibre GL | `MAP_STYLE_URL` |
-| Routing / optimization | OSRM (`/trip` service) | `RoutingProvider` interface |
-| Geocoding | Nominatim | `GEOCODING_URL` |
-| Turn-by-turn | Optional handoff to Google/Waze/Apple | user choice |
+| Rendering | MapLibre GL (with OSM raster & offline SVG fallback) | `NEXT_PUBLIC_MAP_STYLE_URL` / `MAP_STYLE_URL` |
+| Routing / optimization | OSRM (`/route` & `/trip`) | `RoutingProvider` / `OSRM_URL` |
+| Geocoding | Nominatim (planned; GPS / map links active today) | `GEOCODING_URL` |
+| Turn-by-turn | Optional secondary external handoff to Google Maps / Waze / Apple Maps | user choice |
 
 Routing is abstracted behind `RoutingProvider` in `packages/routing/src/index.ts`,
 so Valhalla or a commercial provider can be added without touching UI code.
@@ -103,8 +136,8 @@ so Valhalla or a commercial provider can be added without touching UI code.
 | Node.js | ≥ 18 (22.x tested) | |
 | pnpm | 11.21.0 | `packageManager` is pinned — use pnpm, **not npm** |
 | PostgreSQL | 15+ | Or a Supabase project (recommended) |
-| Java | 17 | Only for local Android builds |
-| Android SDK | — | Only for local APK builds; EAS cloud build avoids this |
+| Java | 17 | Only for local Android APK builds |
+| Android SDK | — | Only for local APK builds; GitHub Actions / EAS handles cloud builds |
 
 This is a **pnpm workspace**. Running `npm install` in a subdirectory will create
 a competing lockfile and break resolution. Always install from the repo root.
@@ -129,29 +162,28 @@ Then fill in `.env`. Every variable is documented in `.env.example`.
 
 | Variable | Required for | Notes |
 |---|---|---|
-| `DATABASE_URL` | **web**, API, migrations | Supabase **pooled** connection (port 6543) |
+| `DATABASE_URL` | **web**, migrations | Supabase **pooled** connection (port 6543) |
 | `DIRECT_URL` | migrations | Supabase **direct** connection (port 5432) — Prisma needs this for DDL |
-| `SUPABASE_URL` | API | |
-| `SUPABASE_ANON_KEY` | API, mobile | Safe to expose to clients |
-| `SUPABASE_SERVICE_ROLE_KEY` | API **only** | 🔴 **Never expose to any frontend bundle** |
-| `JWT_SECRET` | API, web | Signs the dashboard session cookie |
-| `ADMIN_PASSWORD` | seed only | Password given to the seeded demo accounts. Not used for auth at runtime |
-| `SMTP_HOST` … `SMTP_FROM` | web | Outbound email. Blank = codes printed to server console |
-| `ROUTING_PROVIDER` | API | `OSRM` \| `VALHALLA` |
-| `OSRM_URL` | API | Self-host for production |
-| `GEOCODING_URL` | API | Self-host for production |
-| `MAP_STYLE_URL` | mobile | MapLibre style JSON |
-| `NEXT_PUBLIC_MAP_STYLE_URL` | web | MapLibre style JSON for the browser |
-| `NEXT_PUBLIC_API_URL` | web | |
-| `EXPO_PUBLIC_API_URL` | mobile | Must be a LAN IP, not `localhost`, for a physical phone |
-| `STORAGE_BUCKET` | API | Supabase Storage bucket for photos |
+| `SUPABASE_URL` | web | Storage & project base URL |
+| `SUPABASE_ANON_KEY` | web | Safe client key |
+| `SUPABASE_SERVICE_ROLE_KEY` | web server **only** | 🔴 **Never expose to any frontend bundle** |
+| `JWT_SECRET` | web, mobile auth | Signs web session cookies & mobile Bearer tokens |
+| `SMTP_HOST` … `SMTP_FROM` | web | Outbound email. Blank = verification codes printed to server console |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | web (optional) | Enables Google OAuth sign-in |
+| `ROUTING_PROVIDER` | web, API | `OSRM` \| `VALHALLA` |
+| `OSRM_URL` | web, API | Self-host for production |
+| `GEOCODING_URL` | web, API | Self-host for production |
+| `NEXT_PUBLIC_MAP_STYLE_URL` | web | MapLibre style JSON for the browser (falls back to Carto dark-matter & OSM raster tiles) |
+| `MAP_STYLE_URL` | web / mobile env | MapLibre style JSON |
+| `EXPO_PUBLIC_API_URL` | mobile | Live backend URL (must be LAN IP or HTTPS URL on a physical phone, not `localhost`) |
+| `APK_DOWNLOAD_URL` / `GITHUB_RELEASE_REPO` | web (optional) | Direct Android APK override or GitHub Releases repo slug for `/download-app` |
+| `STORAGE_BUCKET` | web | Supabase Storage bucket for checkpoint photos (`delivery-proofs`) |
 
 `.env` is gitignored. Never commit it.
 
 **The web app reads its own `apps/web/.env.local`**, not the root `.env`. At
-minimum it needs `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` and
-`ADMIN_PASSWORD`; `OSRM_URL` is optional (the optimiser falls back to
-straight-line distance without it).
+minimum it needs `DATABASE_URL`, `DIRECT_URL`, and `JWT_SECRET`; `OSRM_URL` is
+optional (the optimiser falls back to straight-line distance without it).
 
 ### 3. Generate the Prisma client
 
@@ -161,9 +193,9 @@ pnpm --filter @delivery/database db:generate
 
 ### 4. Apply the database schema
 
-Two migrations exist (`init` and `add_setting`). Applying them creates all 14
-tables. **Confirm you are pointed at a development database first** — this
-writes DDL:
+11 migrations exist in `packages/database/prisma/migrations` covering all 20
+models. **Confirm you are pointed at a development database first** — this writes
+DDL:
 
 ```bash
 pnpm --filter @delivery/database db:deploy    # apply existing migrations
@@ -189,50 +221,19 @@ locally without a mail server.
 in `apps/web/.env.local`. See **[docs/email-and-auth.md](./docs/email-and-auth.md)**
 for provider settings and the full flow.
 
-The seeded demo accounts are pre-verified, so you can sign in and use the
-dashboard before touching email at all.
-
-### 5. Seed demo data
-
-```bash
-pnpm --filter @delivery/database db:seed
-```
-
-Idempotent — safe to re-run. Creates 4 users, 10 locations (including a PAUSED
-and a CANCELLED one so lifecycle filtering is visible), 13 subscriptions, an
-optimised 8-stop route, a training session with checkpoints, a GPS track, 3
-issues and audit-log entries.
-
-> **⚠️ Do not seed a database that is in use.** The demo accounts share one
-> password (`ADMIN_PASSWORD`), and seeding resurrects demo locations and routes
-> that may have been deliberately removed. The script refuses to run when
-> `NODE_ENV=production` or on Vercel; override with `ALLOW_SEED=yes` only if you
-> are certain.
-
-Demo accounts created by the seed (all share `ADMIN_PASSWORD`):
-
-| Email | Role |
-|---|---|
-| `admin@easydel.dev` | ADMIN |
-| `mentor@easydel.dev` | MENTOR |
-| `driver@easydel.dev` | DELIVERY_AGENT |
-
 ---
 
 ## Running locally
 
 ```bash
-# Web dashboard  → http://localhost:3000
+# Web platform + /api/mobile/*  → http://localhost:3000
 pnpm --filter web dev
-
-# API            → http://localhost:3001   (⚠️ currently fails to compile)
-pnpm --filter api start:dev
 
 # Mobile (Expo)
 pnpm --filter mobile start
 ```
 
-Or everything at once via turborepo:
+Or run workspaces together via turborepo:
 
 ```bash
 pnpm dev
@@ -241,32 +242,25 @@ pnpm dev
 ### Verification commands
 
 ```bash
-pnpm check:env                             # ✅ every variable, and the service behind it
-pnpm --filter web test                     # ✅ 91 unit + integration tests
-pnpm --filter web build                    # ✅ passes
+pnpm check:env                             # database, SMTP, and Supabase Storage connectivity check
 pnpm --filter @delivery/database typecheck # ✅ passes
-pnpm --filter api test                     # ❌ 5 of 9 files fail — known, see TODO
+pnpm --filter web lint                     # ✅ passes (ESLint 9, 0 errors)
+pnpm --filter web exec tsc --noEmit        # ✅ passes
+pnpm --filter web test                     # ✅ 144 Vitest unit + integration tests pass
+pnpm --filter web build                    # ✅ Next.js production build passes
+pnpm --filter mobile exec tsc --noEmit     # ✅ passes
 ```
 
 `pnpm check:env` connects to the database, SMTP server and Supabase Storage and
 reports which one is misconfigured. It never prints a secret. Run it before
 deploying — see [DEPLOY.md](./DEPLOY.md).
 
-The Playwright suite currently targets the removed demo accounts and needs
-rewriting before it will pass.
-
 ---
 
-## Deploying
+## Deploying & APK distribution
 
-The dashboard is a fully static Next.js build and references **no environment
-variables**, so it deploys with zero configuration.
-
-See [DEPLOY.md](./DEPLOY.md) for the step-by-step walkthrough.
-
-> **Before deploying publicly**, note that `/download-app` currently advertises
-> "v1.0.0 (Production), 45.2 MB" with a **non-functional download button** —
-> no APK exists. Remove or gate that page so it does not mislead drivers.
+- **Web (`apps/web`):** Deploy to Vercel with root directory `apps/web` (or see [DEPLOY.md](./DEPLOY.md)).
+- **Android APK (`apps/mobile`):** Build a signed direct-install APK via `.github/workflows/build-android-apk.yml` (runs `npx expo prebuild --platform android` + `./gradlew assembleRelease`) or `eas build -p android --profile preview`, upload `app-release.apk` to GitHub Releases, and `/download-app` resolves the latest release automatically.
 
 ---
 
@@ -295,160 +289,27 @@ then set `GEOCODING_URL`.
 
 ## TODO
 
-Ordered by dependency — earlier items unblock later ones.
+Ordered by priority for future work:
 
-### 🔴 Security — before this is more than an internal tool
+### 🔴 Security & production hardening
 
-- [ ] **Replace the shared `ADMIN_PASSWORD` with per-user auth** (Supabase Auth).
-      One shared password cannot distinguish ADMIN from MENTOR from
-      DELIVERY_AGENT, so `requireAdmin()` currently gates on the role of
-      whichever user row matches the submitted email. Acceptable for a handful
-      of trusted admins; not acceptable beyond that.
-- [ ] Rate-limit the login action (no attempt throttling today)
-- [ ] Self-host OSRM and Nominatim — the public demo servers prohibit
-      production use
+- [ ] Self-host OSRM and Nominatim — the public demo servers prohibit production use
+- [ ] Add rate-limiting on login, signup, and share-code brute-force attempts at edge/proxy level
 
-### 🟠 API (`apps/api`) — needed before the mobile app can work
+### 🟠 Remaining functional enhancements
 
-The web dashboard does not use the API, so these no longer block the website.
-They **do** block mobile, which cannot query Postgres directly.
-
-- [ ] **Fix 30 TypeScript errors** (~1–2 h, mostly mechanical)
-  - [ ] 14 × `TS2307`: add `.js` extensions to relative imports. The API is
-        `"type": "module"` + `nodenext`, so `'../prisma/prisma.service'` must be
-        `'../prisma/prisma.service.js'`
-  - [ ] 2 × `TS2724`: `apps/api/src/auth/auth.module.ts` imports
-        `SupabaseStrategyService`, but the file exports `SupabaseStrategy`
-  - [ ] 9 × `TS7006` implicit `any` — mostly cascade from the above
-  - [ ] 2 × `TS7006` in `packages/routing/src/index.ts:54` — type the OSRM
-        `waypoints` response instead of `any`
-  - [ ] 1 × `TS2307` `supertest/types`, 1 × `TS2554` in `roles.guard`
-- [ ] **Fix 5 failing test files** — Nest DI wiring: specs instantiate services
-      without providing `PrismaService` to the testing module
-- [ ] **Reconcile the duplication** between `apps/web/src/lib/actions.ts` and
-      the API. The optimiser, validation and audit logic currently live only in
-      the web app; extract into `packages/` so both consume one implementation
-- [ ] `POST /auth/login`
-
-### 🟠 Web dashboard — remaining gaps
-
-Core flows work. What is still missing:
-
-- [ ] **Address geocoding** — locations require manual lat/lng, and CSV rows
-      without coordinates are rejected rather than geocoded. Needs a
-      `GeocodingProvider` + a result cache so the same address is never
-      geocoded twice
-- [ ] **.xlsx / .xls import** — only CSV parses today; needs a spreadsheet
-      parser dependency
-- [ ] Map-link parsing (Google/Apple/Waze URLs → coordinates)
-- [ ] Edit and move an existing location from the UI — `moveLocationAction`
-      exists and writes `LocationHistory`, but no page calls it yet
-- [ ] Subscription management UI (create/pause/cancel individual customers)
-- [ ] Location history viewer (`LocationHistory` rows are written, never shown)
-- [ ] Manual stop reordering and add/remove stops on an existing route
-- [ ] Route templates and recurring-route generation
-- [ ] Training checkpoint photos (needs Supabase Storage upload)
-- [ ] Auto-resume `PAUSED` locations once `pauseUntil` passes — the field is
-      stored and displayed, but nothing sweeps it yet
-- [ ] Average delivery time per stop (needs per-stop timestamps from mobile)
-
-### 🟠 API endpoints still to build
-
-`sync`, `tracking` and `users` are 4-line empty shells (`@Module({})`).
-7 domain endpoints exist against ~20 in the spec.
-
-- [ ] `POST /routes/optimize` as a standalone endpoint
-- [ ] `POST /routes/:id/start` · `/end` · `/stops/:stopId/deliver` · `/issue`
-- [ ] `POST /training/start` · `/:id/checkpoints` · `/:id/end`
-- [ ] `POST /tracking/location` · `GET /tracking/drivers`
-- [ ] `POST /locations/import`
-- [ ] `GET /reports`
-- [ ] Rate limiting, Helmet, CORS allowlist
-- [ ] Serve agent permissions from the `Setting` table to the mobile app
-
-### 🔵 Mobile app — see [Mobile roadmap](#mobile-roadmap)
-
-### ⚪ Testing
-
-- [ ] **Rewrite the Playwright suite.** `apps/web/tests/ui.spec.ts` still signs
-      in as `admin@easydel.dev` and asserts against seeded locations, all of
-      which were deliberately deleted. It needs to create its own fixture user
-      and data, then tear them down — depending on seed data was the mistake.
-      The 91 unit and integration tests are unaffected.
-- [ ] Add e2e coverage for the flows added since: recording, delivery runs,
-      link import, route editing.
+- [ ] **Address geocoding** — locations require map links, GPS, or CSV coordinates; forward plain-text street geocoding needs a self-hosted `Nominatim` `GeocodingProvider` + cache
+- [ ] **.xlsx / .xls import** — `.csv` parses today; add a spreadsheet parser dependency for Excel files
+- [ ] **Proof-of-delivery photos during runs** — extend checkpoint Supabase Storage photo uploads to run delivery confirmations
+- [ ] **Auto-resume `PAUSED` locations** once `pauseUntil` passes (field is stored and displayed today)
+- [ ] **Route templates & recurring schedules** (`RouteTemplate`, `Customer`)
+- [ ] **Mobile enhancements** — `expo-task-manager` background GPS, `expo-camera` in-app capture, `expo-updates` OTA JS updates, and ABI splits (`arm64-v8a`) to reduce APK size below 50 MB
 
 ### ⚪ Project hygiene
 
-- [ ] Populate `packages/ui` and `packages/validation` (currently empty)
-- [ ] Expand `packages/types` (currently 1 line)
+- [ ] Populate `packages/ui` and `packages/validation` (currently `package.json` only)
+- [ ] Archive or remove the unused legacy `apps/api` NestJS scaffold
 - [ ] Docker Compose for local Postgres + OSRM + Nominatim
-- [ ] CI pipeline (typecheck, lint, test)
-- [ ] Missing Prisma models: `Customer`, `RouteTemplate`, `DeliveryProof`,
-      `ImportedFile`, `Notification`, `SyncOperation`
-
----
-
-## Mobile roadmap
-
-**Current state:** 3 of 16 specced screens. `RouteMapScreen.tsx:9` renders the
-literal text `"MapLibre Native View"` because no map library is installed.
-There is no `eas.json`, so no build can be produced.
-
-Estimated **6–10 weeks**. Ordered by dependency:
-
-### Phase 1 — Make it buildable (~2 days)
-
-- [ ] Add `eas.json` with a `preview` profile producing an **APK**
-      (`"buildType": "apk"` — the default `production` profile emits an AAB,
-      which cannot be sideloaded)
-- [ ] Install missing native deps:
-  - `@maplibre/maplibre-react-native` — map rendering
-  - `expo-camera` — building & proof-of-delivery photos
-  - `expo-notifications` — route assignment alerts
-  - `expo-task-manager` — **required** for background GPS
-  - `@react-native-community/netinfo` — offline detection
-- [ ] Configure `app.json`: currently lists only the `expo-sqlite` plugin. Needs
-      location plugins, `ACCESS_BACKGROUND_LOCATION`, camera permissions, and
-      real `name`/`slug` (both are literally `"mobile"`)
-
-### Phase 2 — Core delivery flow (~3–4 weeks)
-
-- [ ] Login, Home, Today's Route, Stop Details, Delivery Completion,
-      Issue Reporting, Route History, Profile
-- [ ] MapLibre route rendering: polyline, numbered stop markers, distinct
-      completed / current / remaining marker states
-- [ ] Background GPS with sensible sampling — **must stop when the route ends**
-- [ ] Navigation handoff to Google Maps / Waze / Apple Maps
-- [ ] Delivery geofence warning (configurable, default 150 m)
-
-### Phase 3 — Offline sync engine (~1–2 weeks)
-
-WatermelonDB schema exists (`apps/mobile/src/database/schema.ts`) with
-`sync_status` columns, but there is **no API endpoint to sync against**.
-
-- [ ] Implement the API `sync` module first
-- [ ] Pull-then-push sync with idempotency keys to prevent duplicate submissions
-- [ ] Status UI: ONLINE / OFFLINE / SYNCING / SYNC COMPLETE / SYNC ERROR
-- [ ] Photo upload queue with compression before upload
-
-### Phase 4 — Training mode & agent route creation (~2–3 weeks)
-
-- [ ] Training Mode, Route Selection, Live Map, Checkpoint Creation/Details
-- [ ] Training route replay with "YOU ARE NEAR CHECKPOINT" proximity alerts
-- [ ] Agent route creation — record-by-driving **and** import-from-links
-- [ ] Multi-link paste parser (Google/Apple/Waze URLs) with per-link error
-      reporting — never silently drop an invalid link
-- [ ] Draft autosave + resume
-
-### Phase 5 — Distribution via website (~2–3 days)
-
-- [ ] `eas build -p android --profile preview` → APK
-- [ ] Upload to Supabase Storage; serve via signed URL
-- [ ] Replace the hardcoded values on `/download-app` with real version, size,
-      and build date from an API endpoint
-- [ ] Generate a real QR code pointing at the APK URL
-- [ ] Document "Install from Unknown Sources" for drivers
 
 ---
 
@@ -472,11 +333,11 @@ yesterday's history still shows 20. Prefer **archive** over **delete** everywher
 
 ## Contributing
 
-- Branch off `master` (this repo has no `main`). Never commit directly to it.
+- Branch off `main` / `add/feature` carefully. Never force-push shared history.
 - Stage explicit paths — avoid `git add -A`.
 - Every fix or feature needs a test. Never weaken an assertion for a green build.
 - Never commit `.env`, secrets, tokens, or real customer data.
-- Bind all SQL/N1QL parameters — never concatenate caller input.
+- Bind all SQL parameters — never concatenate caller input.
 
 ## License
 

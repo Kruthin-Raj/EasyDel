@@ -28,7 +28,7 @@ function CommitButton({ count }: { count: number }) {
     <button
       type="submit"
       disabled={pending || count === 0}
-      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+      className="btn inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400"
     >
       {pending ? 'Importing…' : `Import ${count} location${count === 1 ? '' : 's'}`}
     </button>

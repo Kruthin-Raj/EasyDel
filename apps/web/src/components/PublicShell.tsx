@@ -44,7 +44,7 @@ export default async function PublicShell({
           <nav aria-label="Public" className="flex items-center gap-2 sm:gap-3">
             <Link
               href="/download-app"
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`btn inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                 activePath === '/download-app'
                   ? 'bg-panel-2 text-ink ring-1 ring-inset ring-line-bright'
                   : 'text-accent hover:text-accent-bright'
@@ -54,7 +54,7 @@ export default async function PublicShell({
             </Link>
             <Link
               href="/about"
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`btn inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                 activePath === '/about'
                   ? 'bg-panel-2 text-ink ring-1 ring-inset ring-line-bright'
                   : 'text-ink-dim hover:text-ink'
@@ -64,7 +64,7 @@ export default async function PublicShell({
             </Link>
             <Link
               href="/contact"
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`btn inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                 activePath === '/contact'
                   ? 'bg-panel-2 text-ink ring-1 ring-inset ring-line-bright'
                   : 'text-ink-dim hover:text-ink'
@@ -74,13 +74,13 @@ export default async function PublicShell({
             </Link>
             <Link
               href="/login"
-              className="rounded-lg bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+              className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
             >
               Sign in
             </Link>
             <Link
               href="/signup"
-              className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+              className="btn inline-flex items-center justify-center rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
             >
               Get started
             </Link>

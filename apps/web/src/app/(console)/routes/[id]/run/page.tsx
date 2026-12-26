@@ -109,7 +109,7 @@ export default async function RunPage({
   if (!version || version.stops.length === 0) {
     return (
       <>
-        <PageHeader title={route.name} subtitle="Run this route" />
+        <PageHeader back={{ href: `/routes/${route.id}`, label: 'Route details' }} title={route.name} subtitle="Run this route" />
         <Card>
           <EmptyState
             message="This route has no stops."
@@ -269,7 +269,7 @@ export default async function RunPage({
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: `/routes/${route.id}`, label: 'Route details' }}
         eyebrow={activeRun ? 'Run in progress' : 'Delivery run'}
         title={route.name}
         subtitle={
@@ -281,15 +281,9 @@ export default async function RunPage({
           <>
             <Link
               href={`/routes/${route.id}/memorize`}
-              className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+              className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
             >
               Memorize first
-            </Link>
-            <Link
-              href={`/routes/${route.id}`}
-              className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
-            >
-              Route details
             </Link>
           </>
         }

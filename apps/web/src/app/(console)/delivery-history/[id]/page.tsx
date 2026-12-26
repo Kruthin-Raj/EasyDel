@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ClipboardList } from 'lucide-react';
+import { ClipboardList } from 'lucide-react';
 import { db } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { canSeeDelivery } from '@/lib/scope';
@@ -52,19 +52,12 @@ export default async function DeliveryDetailPage({
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/delivery-history', label: 'Delivery history' }}
         eyebrow="Delivery report"
         title={location.name}
         subtitle={`${delivery.routeVersion.route.name} · v${delivery.routeVersion.versionNumber}`}
         actions={
           <>
-            <Link
-              href="/delivery-history"
-              className="btn inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              All history
-            </Link>
             {delivery.routeRun && (
               <Link
                 href={`/delivery-history/runs/${delivery.routeRun.id}`}

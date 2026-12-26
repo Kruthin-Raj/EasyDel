@@ -12,7 +12,7 @@ function StartButton({ ready }: { ready: boolean }) {
     <button
       type="submit"
       disabled={pending || !ready}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3.5 text-base font-semibold text-accent-ink transition-colors hover:bg-accent-bright disabled:cursor-not-allowed disabled:bg-line-bright disabled:text-ink-faint"
+      className="btn inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3.5 text-base font-semibold text-accent-ink transition-colors hover:bg-accent-bright disabled:cursor-not-allowed disabled:bg-line-bright disabled:text-ink-faint"
     >
       {pending ? (
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

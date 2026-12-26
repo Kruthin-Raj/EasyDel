@@ -43,8 +43,9 @@ delivery companion:**
    Open **Start Route** to preview the full **MapLibre + OSRM** road path, then
    work stops in optimised order with live OSRM next-stop routing, north-up /
    heading-up map rotation, geofence checks, *"still in your bag"* remainder
-   reminders, next-visit reminders for tomorrow, and full **WatermelonDB SQLite
-   offline support** on Android that syncs automatically once signal returns.
+   reminders, next-visit reminders for tomorrow, and full **offline support** on
+   Android: your routes, round and sign-in are kept on the phone (SQLite + Android
+   Keystore), and deliveries sync automatically once signal returns.
 
 ### How it helps & why try installing it
 
@@ -71,7 +72,7 @@ Verified against live builds, database migrations, and automated checks as of
 | `apps/api` (NestJS) | ⚠️ Legacy / unused | Web and mobile talk directly to Postgres and `/api/mobile/*` in `apps/web` |
 | `packages/ui`, `packages/validation` | ❌ Empty | `package.json` only |
 
-**Tests:** `144` unit + integration Vitest tests passing across `11` files (`pnpm --filter web test`), plus ESLint (`0` errors), database & web/mobile TypeScript checks, Next.js production build, Expo web export check, and CI E2E scripts (`apps/web/tests/e2e/isolation.mjs`, `apps/web/tests/e2e/features.mjs`).
+**Tests:** `158` web unit + integration Vitest tests across `12` files (`pnpm --filter web test`), `13` mobile tests (`pnpm --filter mobile test`), plus ESLint (`0` errors), database & web/mobile TypeScript checks, Next.js production build, Expo web export check, and CI E2E scripts (`apps/web/tests/e2e/isolation.mjs`, `apps/web/tests/e2e/features.mjs`).
 
 ### What works end to end
 
@@ -85,7 +86,7 @@ Each of these flows is implemented and tested across web and mobile:
 - **The photo taken on day one appears on the stop card on day two**, served through a short-lived signed URL.
 - **Build routes from pasted map links or active locations.** Parse Google, Apple, Waze, OpenStreetMap links, or plain coordinates (including shortened `maps.app.goo.gl`), or build directly from `ACTIVE` saved locations (automatically assigning a default package item when none exists).
 - **Edit routes & manage locations.** Add stops by map link, 8-char code, or saved locations; remove stops; pause/resume locations; edit item quantities; re-optimise. Every route edit writes a new immutable `RouteVersion`; history never changes retroactively.
-- **Offline mobile app & direct APK download.** Sync workspace to WatermelonDB SQLite for low-connectivity beats, deliver offline with idempotent `/api/mobile/runs/sync`, view embedded MapLibre + OSM + OSRM maps (`OsmRouteMap`, with offline SVG fallback), and download APKs via `/download-app`.
+- **Offline mobile app & direct APK download.** Keep the workspace and unsent deliveries in on-device SQLite for low-connectivity beats, deliver offline with idempotent `/api/mobile/runs/sync`, view embedded MapLibre + OSM + OSRM maps (`OsmRouteMap`, with offline SVG fallback), and download APKs via `/download-app`.
 
 ### Architectural note
 
@@ -246,7 +247,8 @@ pnpm check:env                             # database, SMTP, and Supabase Storag
 pnpm --filter @delivery/database typecheck # ✅ passes
 pnpm --filter web lint                     # ✅ passes (ESLint 9, 0 errors)
 pnpm --filter web exec tsc --noEmit        # ✅ passes
-pnpm --filter web test                     # ✅ 144 Vitest unit + integration tests pass
+pnpm --filter web test                     # ✅ 158 Vitest unit + integration tests pass
+pnpm --filter mobile test                  # ✅ 13 offline queue + round tests pass
 pnpm --filter web build                    # ✅ Next.js production build passes
 pnpm --filter mobile exec tsc --noEmit     # ✅ passes
 ```
@@ -294,7 +296,8 @@ Ordered by priority for future work:
 ### 🔴 Security & production hardening
 
 - [ ] Self-host OSRM and Nominatim — the public demo servers prohibit production use
-- [ ] Add rate-limiting on login, signup, and share-code brute-force attempts at edge/proxy level
+- [x] Rate-limit sign-in and mobile verification emails (`apps/web/src/lib/rate-limit.ts`)
+- [ ] Rate-limit share-code lookups and web sign-up at edge/proxy level
 
 ### 🟠 Remaining functional enhancements
 

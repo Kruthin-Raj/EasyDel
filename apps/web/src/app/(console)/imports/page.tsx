@@ -18,7 +18,7 @@ export default async function ImportsPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/locations', label: 'Locations' }}
         title="Import locations"
         subtitle="Bulk-create delivery locations from a CSV file, with column mapping and a preview."
       />

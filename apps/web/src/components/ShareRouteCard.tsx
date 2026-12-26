@@ -73,7 +73,7 @@ export default function ShareRouteCard({
           type="button"
           onClick={() => copy('code', shareCode)}
           title={kind === 'location' ? 'Copy location code' : 'Copy route code'}
-          className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 text-xs text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
+          className="btn inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 text-xs text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
         >
           {copied === 'code' ? <Check className="h-3 w-3 text-ok" /> : <Copy className="h-3 w-3" />}
           <span>{copied === 'code' ? 'Copied' : 'Code'}</span>
@@ -82,7 +82,7 @@ export default function ShareRouteCard({
           type="button"
           onClick={() => copy('link', fullUrl)}
           title="Copy share link"
-          className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 text-xs text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
+          className="btn inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 text-xs text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
         >
           {copied === 'link' ? <Check className="h-3 w-3 text-ok" /> : <Link2 className="h-3 w-3" />}
           <span>{copied === 'link' ? 'Copied' : 'Link'}</span>
@@ -115,7 +115,7 @@ export default function ShareRouteCard({
             <button
               type="button"
               onClick={() => copy('code', shareCode)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-panel-2 px-2.5 py-1.5 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel"
+              className="btn inline-flex items-center gap-1.5 rounded-md bg-panel-2 px-2.5 py-1.5 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel"
             >
               {copied === 'code' ? (
                 <Check className="h-3.5 w-3.5 text-ok" aria-hidden />
@@ -134,7 +134,7 @@ export default function ShareRouteCard({
             <button
               type="button"
               onClick={() => copy('link', fullUrl)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-panel-2 px-2.5 py-1.5 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel"
+              className="btn inline-flex shrink-0 items-center gap-1.5 rounded-md bg-panel-2 px-2.5 py-1.5 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel"
             >
               {copied === 'link' ? (
                 <Check className="h-3.5 w-3.5 text-ok" aria-hidden />
@@ -151,7 +151,7 @@ export default function ShareRouteCard({
             <button
               type="button"
               onClick={nativeShare}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+              className="btn inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
             >
               <Share2 className="h-3.5 w-3.5" aria-hidden />
               Share via…
@@ -163,7 +163,7 @@ export default function ShareRouteCard({
               <input type="hidden" name="routeId" value={routeId} />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-xs font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
+                className="btn inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-xs font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden />
                 Generate new code

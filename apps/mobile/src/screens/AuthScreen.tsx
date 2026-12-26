@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,9 +10,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowRight, Route as RouteIcon, X } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
-import { loginOrSignUp } from '../lib/api';
+import { ApiError, loginOrSignUp } from '../lib/api';
 import { COLORS } from '../theme';
 
 export default function AuthScreen({
@@ -35,20 +35,31 @@ export default function AuthScreen({
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [code, setCode] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
 
-  async function handleSubmit() {
+  async function submit(action: 'login' | 'signup' | 'verify') {
     setError(null);
+    setNotice(null);
     setLoading(true);
     try {
       const res = await loginOrSignUp(apiUrl, {
-        mode,
+        mode: action,
         email,
         password,
-        firstName: mode === 'signup' ? firstName : undefined,
-        lastName: mode === 'signup' ? lastName : undefined,
+        code: action === 'verify' ? code : undefined,
+        firstName: action === 'signup' ? firstName : undefined,
+        lastName: action === 'signup' ? lastName : undefined,
       });
       await signInSuccess(res.user, res.token);
     } catch (err) {
+      if (err instanceof ApiError && err.needsVerification) {
+        setAwaitingCode(true);
+        setCode('');
+        setNotice(`We emailed a 6-digit code to ${email.trim()}. It works for 15 minutes.`);
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Unable to authenticate.');
     } finally {
       setLoading(false);
@@ -90,15 +101,22 @@ export default function AuthScreen({
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
             <Text style={styles.title}>
-              {mode === 'login' ? 'Welcome back' : 'Create account'}
+              {awaitingCode
+                ? 'Check your email'
+                : mode === 'login'
+                  ? 'Welcome back'
+                  : 'Create account'}
             </Text>
             <Text style={styles.subtitle}>
-              {reason ||
-                (mode === 'login'
-                  ? 'Sign in to sync your saved routes, codes, and delivery runs.'
-                  : 'Save shared beats, notes, and offline routes under your name.')}
+              {awaitingCode
+                ? 'Enter the code to confirm this email address is yours.'
+                : reason ||
+                  (mode === 'login'
+                    ? 'Sign in to sync your saved routes, codes, and delivery runs.'
+                    : 'Save shared beats, notes, and offline routes under your name.')}
             </Text>
 
+            {awaitingCode ? null : (
             <View style={styles.modeTabs}>
               <TouchableOpacity
                 style={[styles.modeTab, mode === 'login' && styles.modeTabActive]}
@@ -123,6 +141,9 @@ export default function AuthScreen({
                 </Text>
               </TouchableOpacity>
             </View>
+            )}
+
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
             {error ? (
               <View style={styles.errorBox}>
@@ -130,6 +151,60 @@ export default function AuthScreen({
               </View>
             ) : null}
 
+            {awaitingCode ? (
+              <>
+                <View style={styles.field}>
+                  <Text style={styles.label}>6-digit code</Text>
+                  <TextInput
+                    style={[styles.input, styles.codeInput]}
+                    placeholder="000000"
+                    placeholderTextColor={COLORS.inkFaint}
+                    value={code}
+                    onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, 6))}
+                    keyboardType="number-pad"
+                    autoComplete="one-time-code"
+                    textContentType="oneTimeCode"
+                    autoFocus
+                  />
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.primaryBtn,
+                    (loading || code.length !== 6) && styles.primaryBtnDisabled,
+                  ]}
+                  onPress={() => submit('verify')}
+                  disabled={loading || code.length !== 6}
+                  activeOpacity={0.85}
+                >
+                  {loading ? (
+                    <ActivityIndicator color={COLORS.accentInk} />
+                  ) : (
+                    <Text style={styles.primaryBtnText}>Confirm and sign in</Text>
+                  )}
+                </TouchableOpacity>
+                <View style={styles.codeLinks}>
+                  <TouchableOpacity
+                    style={styles.codeLink}
+                    onPress={() => submit('login')}
+                    disabled={loading}
+                  >
+                    <Text style={styles.guestFooterAccent}>Send a new code</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.codeLink}
+                    onPress={() => {
+                      setAwaitingCode(false);
+                      setNotice(null);
+                      setError(null);
+                    }}
+                    disabled={loading}
+                  >
+                    <Text style={styles.guestFooterText}>Change email</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : (
+              <>
             {mode === 'signup' ? (
               <View style={styles.row2}>
                 <View style={styles.halfInput}>
@@ -182,7 +257,7 @@ export default function AuthScreen({
 
             <TouchableOpacity
               style={[styles.primaryBtn, loading && styles.primaryBtnDisabled]}
-              onPress={handleSubmit}
+              onPress={() => submit(mode)}
               disabled={loading}
               activeOpacity={0.85}
             >
@@ -194,6 +269,8 @@ export default function AuthScreen({
                 </Text>
               )}
             </TouchableOpacity>
+              </>
+            )}
 
             {!isModal && onContinueWithoutLogin ? (
               <TouchableOpacity
@@ -216,6 +293,10 @@ export default function AuthScreen({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   flex: { flex: 1 },
+  notice: { fontSize: 13, lineHeight: 19, color: COLORS.ok, marginBottom: 12 },
+  codeInput: { fontSize: 22, letterSpacing: 8, textAlign: 'center' },
+  codeLinks: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  codeLink: { minHeight: 44, justifyContent: 'center' },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',

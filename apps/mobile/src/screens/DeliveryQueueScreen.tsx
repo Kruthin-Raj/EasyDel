@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import {
   FlatList,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   CheckCircle2,
   Circle,
@@ -23,8 +23,15 @@ import { COLORS } from '../theme';
 
 export default function DeliveryQueueScreen() {
   const nav = useNavigation<{ navigate: (name: string) => void }>();
-  const { activeRoute, recordStopStatus, pendingSync, syncNow, user } = useApp();
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const { activeRoute, recordStopStatus, finishRound, saveActiveRoute, pendingSync, syncNow, token } = useApp();
+  const [syncMessage, setSyncMessage] = useState<{
+    ok: boolean;
+    text: string;
+    /** Signing in or out makes an earlier message out of date. */
+    token: string | null;
+  } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
   const [showMap, setShowMap] = useState(true);
   const [nextVisitDraft, setNextVisitDraft] = useState<Record<string, string>>({});
 
@@ -58,11 +65,30 @@ export default function DeliveryQueueScreen() {
 
   async function handleSync() {
     const res = await syncNow();
-    setSyncMessage(res.message);
+    setSyncMessage({ ok: res.ok, text: res.message, token });
+  }
+
+  const needsSaving = pendingSync.some((e) => e.blocked && e.routeId === activeRoute.id);
+
+  async function handleSaveRoute() {
+    setSaving(true);
+    const res = await saveActiveRoute();
+    setSyncMessage({ ok: res.ok, text: res.message, token });
+    setSaving(false);
+  }
+
+  function handleFinish() {
+    if (doneCount < stops.length && !confirmFinish) {
+      setConfirmFinish(true);
+      return;
+    }
+    setConfirmFinish(false);
+    finishRound();
+    setSyncMessage({ ok: true, text: 'Round finished. The list is ready for your next one.', token });
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <View style={styles.flex}>
@@ -84,7 +110,7 @@ export default function DeliveryQueueScreen() {
           <TouchableOpacity style={styles.syncBtn} onPress={handleSync} activeOpacity={0.85}>
             <RefreshCw color={COLORS.accentInk} size={14} />
             <Text style={styles.syncBtnText}>
-              {user
+              {token
                 ? pendingSync.length > 0
                   ? `Sync (${pendingSync.length})`
                   : 'Sync'
@@ -93,7 +119,29 @@ export default function DeliveryQueueScreen() {
           </TouchableOpacity>
         </View>
 
-        {syncMessage ? <Text style={styles.syncMsg}>{syncMessage}</Text> : null}
+        {needsSaving ? (
+          <View style={styles.saveBox}>
+            <Text style={styles.finishNote}>
+              This route is not saved to your account yet, so its deliveries cannot sync.
+            </Text>
+            <TouchableOpacity
+              style={[styles.finishBtn, styles.finishBtnReady]}
+              onPress={handleSaveRoute}
+              disabled={saving}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.finishText, styles.finishTextReady]}>
+                {saving ? 'Saving…' : 'Save route and sync'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        {syncMessage && syncMessage.token === token ? (
+          <Text style={[styles.syncMsg, !syncMessage.ok && styles.syncMsgBad]}>
+            {syncMessage.text}
+          </Text>
+        ) : null}
       </View>
 
       {showMap ? (
@@ -119,6 +167,41 @@ export default function DeliveryQueueScreen() {
         data={stops}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
+        ListFooterComponent={
+          doneCount > 0 ? (
+            <View style={styles.finishBox}>
+              {confirmFinish ? (
+                <Text style={styles.finishNote}>
+                  {stops.length - doneCount} stop{stops.length - doneCount === 1 ? ' has' : 's have'} no
+                  outcome yet. Finish anyway?
+                </Text>
+              ) : null}
+              <TouchableOpacity
+                style={[styles.finishBtn, doneCount === stops.length && styles.finishBtnReady]}
+                onPress={handleFinish}
+                activeOpacity={0.85}
+              >
+                <Text
+                  style={[
+                    styles.finishText,
+                    doneCount === stops.length && styles.finishTextReady,
+                  ]}
+                >
+                  {confirmFinish ? 'Yes, finish round' : 'Finish round'}
+                </Text>
+              </TouchableOpacity>
+              {confirmFinish ? (
+                <TouchableOpacity
+                  style={styles.finishBtn}
+                  onPress={() => setConfirmFinish(false)}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.finishText}>Keep delivering</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : null
+        }
         renderItem={({ item }) => {
           const isDelivered = item.deliveryStatus === 'DELIVERED';
           const isSkipped = item.deliveryStatus === 'SKIPPED';
@@ -262,6 +345,22 @@ const styles = StyleSheet.create({
   },
   syncBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.accentInk },
   syncMsg: { fontSize: 12, color: COLORS.ok, marginTop: 8 },
+  syncMsgBad: { color: COLORS.warn },
+  saveBox: { gap: 8, marginTop: 10 },
+  finishBox: { gap: 8, marginTop: 4 },
+  finishNote: { fontSize: 13, color: COLORS.warn, textAlign: 'center' },
+  finishBtn: {
+    minHeight: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.borderBright,
+    backgroundColor: COLORS.surface2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  finishBtnReady: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
+  finishText: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
+  finishTextReady: { color: COLORS.accentInk },
   list: { padding: 14, paddingBottom: 30, gap: 12 },
   card: {
     backgroundColor: COLORS.panel,
@@ -296,10 +395,11 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   deliverBtn: {
     flex: 1,
+    minHeight: 48,
     backgroundColor: COLORS.ok,
     borderRadius: 9,
-    paddingVertical: 10,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   deliverBtnText: { fontSize: 13, fontWeight: '700', color: COLORS.accentInk },
   skipBtn: {

@@ -30,7 +30,7 @@ export default async function EditLocationPage({ params }: { params: Promise<{ i
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/locations', label: 'Locations' }}
         title={`Edit ${location.name}`}
         subtitle="Update details for this delivery point."
       />

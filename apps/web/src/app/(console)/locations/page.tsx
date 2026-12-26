@@ -68,13 +68,13 @@ export default async function LocationsPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/routes/new"
-              className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+              className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
             >
               Create route from active locations
             </Link>
             <Link
               href="/locations/new"
-              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+              className="btn inline-flex items-center justify-center rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
             >
               Add location
             </Link>
@@ -215,7 +215,7 @@ function LifecycleActions({ id, status }: { id: string; status: string }) {
       {isActive && (
         <>
           <details className="group relative">
-            <summary className="cursor-pointer list-none rounded-md bg-surface-2 px-2 py-1 text-xs text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 [&::-webkit-details-marker]:hidden">
+            <summary className="btn inline-flex items-center justify-center cursor-pointer list-none rounded-md bg-surface-2 px-2 py-1 text-xs text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 [&::-webkit-details-marker]:hidden">
               Pause
             </summary>
             <form
@@ -238,7 +238,7 @@ function LifecycleActions({ id, status }: { id: string; status: string }) {
           </details>
 
           <details className="group relative">
-            <summary className="cursor-pointer list-none rounded-md bg-bad-dim px-2 py-1 text-xs text-bad ring-1 ring-inset ring-bad/40 transition-colors hover:bg-bad hover:text-surface [&::-webkit-details-marker]:hidden">
+            <summary className="btn inline-flex items-center justify-center cursor-pointer list-none rounded-md bg-bad-dim px-2 py-1 text-xs text-bad ring-1 ring-inset ring-bad/40 transition-colors hover:bg-bad hover:text-surface [&::-webkit-details-marker]:hidden">
               Cancel
             </summary>
             <form

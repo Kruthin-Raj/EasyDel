@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Linking,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -10,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Download, LogIn, LogOut, RefreshCw, Save, Server } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
 import { changePasswordApi, checkApkRelease, saveSettingsApi } from '../lib/api';
@@ -97,7 +97,7 @@ export default function SettingsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Account */}
         <Text style={styles.sectionTitle}>Account</Text>
@@ -108,6 +108,12 @@ export default function SettingsScreen() {
                 {user.firstName} {user.lastName}
               </Text>
               <Text style={styles.sub}>{user.email}</Text>
+              {pendingSync.length > 0 ? (
+                <Text style={styles.sub}>
+                  {pendingSync.length} change{pendingSync.length === 1 ? ' is' : 's are'} not synced yet.
+                  If you sign out, they stay on this phone and sync when you sign back in.
+                </Text>
+              ) : null}
               <TouchableOpacity style={styles.dangerBtn} onPress={signOut}>
                 <LogOut color={COLORS.bad} size={17} />
                 <Text style={styles.dangerText}>Sign out</Text>

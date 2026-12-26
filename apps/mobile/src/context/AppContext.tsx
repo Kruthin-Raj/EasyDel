@@ -1,11 +1,34 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
-import { Platform } from 'react-native';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { AppState, Platform } from 'react-native';
 import { Q } from '@nozbe/watermelondb';
 import { getDatabase } from '../database';
 import Route from '../database/models/Route';
 import Location from '../database/models/Location';
 import RouteStop from '../database/models/RouteStop';
 import * as api from '../lib/api';
+import {
+  adoptGuest,
+  beginSync,
+  completeSync,
+  EMPTY_DELIVERY,
+  expireRounds,
+  finishRound as finishRoundIn,
+  hasWorkToSync,
+  markStop,
+  mergeRoutes,
+  unblock,
+  withProgress,
+  type DeliveryState,
+} from '../lib/rounds';
+import { loadJson, loadToken, saveJson, saveToken } from '../lib/storage';
 import type {
   DashboardStats,
   DeliveryStatus,
@@ -158,7 +181,49 @@ export const DEMO_ROUTE: MobileRoute = {
   ],
 };
 
+const EMPTY_STATS: DashboardStats = {
+  myRoutesCount: 0,
+  locationsCount: 0,
+  deliveredCount: 0,
+  savedSharedCount: 0,
+  trainingRoundsCount: 0,
+  openIssuesCount: 0,
+};
+
+type MasteryMap = Record<string, 'got_it' | 'review'>;
+
+type SavedSession = { user: MobileUser | null; isGuest: boolean; apiUrl: string | null };
+
+type SavedWorkspace = {
+  routes: MobileRoute[];
+  locations: MobileLocation[];
+  dashboardStats: DashboardStats;
+  recentDeliveries: RecentDeliverySummary[];
+  recordedRounds: RecordedRoundSummary[];
+  runs: RunSummary[];
+  issues: IssueSummary[];
+  preferences: UserPreferences;
+  activeRouteId: string;
+  lastSyncedAt: string | null;
+  masteryMap: MasteryMap;
+};
+
+/*
+ * Saved data is kept apart per account. Two riders can share a phone, and one
+ * must never send the other's deliveries under their own name.
+ */
+const GUEST = 'guest';
+const SESSION_KEY = 'easydel.session';
+const deliveryKey = (owner: string) => `easydel.delivery.${owner}`;
+const workspaceKey = (owner: string) => `easydel.workspace.${owner}`;
+
+/** Long enough to undo a mis-tap before it is sent. */
+const AUTO_SYNC_DELAY_MS = 5_000;
+const AUTO_SYNC_RETRY_MS = 60_000;
+
 export type AppContextValue = {
+  /** False until saved data has been read back from the phone. */
+  hydrated: boolean;
   apiUrl: string;
   setApiUrl: (url: string) => void;
   user: MobileUser | null;
@@ -198,6 +263,10 @@ export type AppContextValue = {
     status: DeliveryStatus,
     extra?: { notes?: string; nextVisitNote?: string; reason?: string },
   ) => void;
+  /** Saves the active shared route to the account, then sends its deliveries. */
+  saveActiveRoute: () => Promise<{ ok: boolean; message: string }>;
+  /** Ends the active route's round, so the next one starts clean. */
+  finishRound: () => void;
   syncNow: () => Promise<{ ok: boolean; message: string }>;
 };
 
@@ -270,6 +339,8 @@ async function cacheRoutesInWatermelon(routes: MobileRoute[]) {
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [hydrated, setHydrated] = useState(false);
+  const [owner, setOwner] = useState(GUEST);
   const [apiUrl, setApiUrl] = useState(DEFAULT_API_URL);
   const [user, setUser] = useState<MobileUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -283,14 +354,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [routes, setRoutes] = useState<MobileRoute[]>([DEMO_ROUTE]);
   const [locations, setLocations] = useState<MobileLocation[]>([]);
-  const [dashboardStats, setDashboardStats] = useState<DashboardStats>({
-    myRoutesCount: 0,
-    locationsCount: 0,
-    deliveredCount: 0,
-    savedSharedCount: 0,
-    trainingRoundsCount: 0,
-    openIssuesCount: 0,
-  });
+  const [dashboardStats, setDashboardStats] = useState<DashboardStats>(EMPTY_STATS);
   const [recentDeliveries, setRecentDeliveries] = useState<RecentDeliverySummary[]>([]);
   const [recordedRounds, setRecordedRounds] = useState<RecordedRoundSummary[]>([]);
   const [runs, setRuns] = useState<RunSummary[]>([]);
@@ -300,18 +364,148 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeRouteId, setActiveRouteId] = useState<string>(DEMO_ROUTE.id);
   const [previewRoute, setPreviewRoute] = useState<MobileRoute | null>(null);
   const [previewLocation, setPreviewLocation] = useState<MobileLocationPreview | null>(null);
-  const [pendingSync, setPendingSync] = useState<PendingSyncEntry[]>([]);
+  const [delivery, setDelivery] = useState<DeliveryState>(EMPTY_DELIVERY);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [masteryMap, setMasteryMap] = useState<Record<string, 'got_it' | 'review'>>({});
+  const [masteryMap, setMasteryMap] = useState<MasteryMap>({});
+  const [syncAttempt, setSyncAttempt] = useState(0);
+
+  // Mirrors for async code, which must act on the latest values rather than the
+  // ones from the render it started in.
+  const deliveryRef = useRef(delivery);
+  const ownerRef = useRef(owner);
+  const tokenRef = useRef(token);
+  const pushing = useRef<Promise<void> | null>(null);
+
+  /** Changes the delivery state and saves it at once, before anything can fail. */
+  const updateDelivery = useCallback((change: (state: DeliveryState) => DeliveryState) => {
+    const next = change(deliveryRef.current);
+    if (next === deliveryRef.current) return;
+    deliveryRef.current = next;
+    setDelivery(next);
+    saveJson(deliveryKey(ownerRef.current), next);
+  }, []);
+
+  const applyToken = useCallback((next: string | null) => {
+    tokenRef.current = next;
+    setToken(next);
+    saveToken(next);
+  }, []);
+
+  /** Switches whose data is on screen, in one step so nothing is saved half-switched. */
+  const showAccount = useCallback(
+    (nextOwner: string, state: DeliveryState, saved: Partial<SavedWorkspace>) => {
+      const list = saved.routes?.length ? saved.routes : [DEMO_ROUTE];
+      ownerRef.current = nextOwner;
+      deliveryRef.current = state;
+      setOwner(nextOwner);
+      setDelivery(state);
+      setRoutes(list);
+      setLocations(saved.locations ?? []);
+      setDashboardStats(saved.dashboardStats ?? EMPTY_STATS);
+      setRecentDeliveries(saved.recentDeliveries ?? []);
+      setRecordedRounds(saved.recordedRounds ?? []);
+      setRuns(saved.runs ?? []);
+      setIssues(saved.issues ?? []);
+      setPreferences({ ...DEFAULT_PREFS, ...saved.preferences });
+      setLastSyncedAt(saved.lastSyncedAt ?? null);
+      setMasteryMap(saved.masteryMap ?? {});
+      setActiveRouteId(
+        list.some((r) => r.id === saved.activeRouteId) ? saved.activeRouteId! : list[0].id,
+      );
+    },
+    [],
+  );
+
+  // Read everything back when the app opens.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const [session, savedToken] = await Promise.all([
+        loadJson<SavedSession>(SESSION_KEY),
+        loadToken(),
+      ]);
+      const savedOwner = session?.user?.id ?? GUEST;
+      const [savedDelivery, savedWorkspace] = await Promise.all([
+        loadJson<DeliveryState>(deliveryKey(savedOwner)),
+        loadJson<Partial<SavedWorkspace>>(workspaceKey(savedOwner)),
+      ]);
+      if (cancelled) return;
+      showAccount(savedOwner, savedDelivery ?? EMPTY_DELIVERY, savedWorkspace ?? {});
+      if (session?.apiUrl) setApiUrl(session.apiUrl);
+      setUser(session?.user ?? null);
+      setIsGuest(session?.isGuest ?? false);
+      if (session?.user) {
+        tokenRef.current = savedToken;
+        setToken(savedToken);
+      }
+      setHydrated(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [showAccount]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    // The built-in address is not saved, so an app update can still change it.
+    const custom = apiUrl === DEFAULT_API_URL ? null : apiUrl;
+    saveJson(SESSION_KEY, { user, isGuest, apiUrl: custom } satisfies SavedSession);
+  }, [hydrated, user, isGuest, apiUrl]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    saveJson(workspaceKey(owner), {
+      routes,
+      locations,
+      dashboardStats,
+      recentDeliveries,
+      recordedRounds,
+      runs,
+      issues,
+      preferences,
+      activeRouteId,
+      lastSyncedAt,
+      masteryMap,
+    } satisfies SavedWorkspace);
+  }, [
+    hydrated,
+    owner,
+    routes,
+    locations,
+    dashboardStats,
+    recentDeliveries,
+    recordedRounds,
+    runs,
+    issues,
+    preferences,
+    activeRouteId,
+    lastSyncedAt,
+    masteryMap,
+  ]);
+
+  /**
+   * Forgets a token the server no longer accepts. The rider's routes and queue
+   * stay put: they may be mid-round, and signing in again carries on from here.
+   */
+  const dropExpiredToken = useCallback(
+    (err: unknown, usedToken: string) => {
+      const expired = err instanceof api.ApiError && err.status === 401;
+      if (expired && tokenRef.current === usedToken) applyToken(null);
+      return expired;
+    },
+    [applyToken],
+  );
 
   const refreshWorkspace = useCallback(
     async (overrideToken?: string) => {
-      const tok = overrideToken ?? token;
+      const tok = overrideToken ?? tokenRef.current;
       if (!tok) return;
       try {
         const res = await api.fetchWorkspace(apiUrl, tok);
-        const list = res.routes.length > 0 ? res.routes : [DEMO_ROUTE];
-        setRoutes(list);
+        // The rider signed out or switched account while this was loading.
+        if (tokenRef.current !== tok) return;
+        const incoming = res.routes.length > 0 ? res.routes : [DEMO_ROUTE];
+        setRoutes((prev) => mergeRoutes(prev, incoming, deliveryRef.current));
         setLocations(res.locations);
         setDashboardStats(res.dashboardStats);
         setRecentDeliveries(res.recentDeliveries);
@@ -320,25 +514,113 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIssues(res.issues);
         setPreferences(res.preferences);
         setLastSyncedAt(res.syncedAt);
-        setActiveRouteId((prev) => (list.some((r) => r.id === prev) ? prev : list[0].id));
-        void cacheRoutesInWatermelon(list);
-      } catch {
+        void cacheRoutesInWatermelon(incoming);
+      } catch (err) {
         // Offline or unreachable server — keep local state seamlessly.
+        dropExpiredToken(err, tok);
       }
     },
-    [apiUrl, token],
+    [apiUrl, dropExpiredToken],
   );
+
+  /** Sends the queue. Overlapping calls share one request. */
+  const pushQueue = useCallback(
+    (tok: string): Promise<void> => {
+      if (pushing.current) return pushing.current;
+      const run = async () => {
+        const sentBy = ownerRef.current;
+        updateDelivery((state) => beginSync(expireRounds(state)));
+        const sent = deliveryRef.current;
+        if (sent.pending.length === 0 && sent.finishes.length === 0) return;
+        try {
+          const res = await api.pushSyncQueue(apiUrl, tok, sent.pending, sent.finishes);
+          const settle = (state: DeliveryState) => completeSync(state, sent, res.rejected ?? []);
+          if (ownerRef.current === sentBy) {
+            updateDelivery(settle);
+          } else {
+            // Signed out meanwhile: settle the copy that was put away.
+            const stored = await loadJson<DeliveryState>(deliveryKey(sentBy));
+            if (stored) saveJson(deliveryKey(sentBy), settle(stored));
+          }
+        } catch (err) {
+          if (dropExpiredToken(err, tok)) {
+            throw new Error('Your sign-in has expired. Sign in again to sync your deliveries.');
+          }
+          throw err;
+        }
+      };
+      pushing.current = run().finally(() => {
+        pushing.current = null;
+      });
+      return pushing.current;
+    },
+    [apiUrl, dropExpiredToken, updateDelivery],
+  );
+
+  // Send outcomes on their own shortly after they are recorded, and keep trying
+  // through dead zones. A rider should not have to remember to press Sync.
+  useEffect(() => {
+    if (!hydrated || !token || !hasWorkToSync(delivery)) return;
+    const timer = setTimeout(
+      () => {
+        pushQueue(token).then(
+          () => setSyncAttempt(0),
+          () => setSyncAttempt((n) => n + 1),
+        );
+      },
+      syncAttempt === 0 ? AUTO_SYNC_DELAY_MS : AUTO_SYNC_RETRY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [hydrated, token, delivery, syncAttempt, pushQueue]);
+
+  // Fetch fresh routes when the app opens and whenever it comes back to the front.
+  useEffect(() => {
+    if (!hydrated || !token) return;
+    void refreshWorkspace(token);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      setSyncAttempt(0);
+      updateDelivery((s) => expireRounds(s));
+      void refreshWorkspace(token);
+    });
+    return () => sub.remove();
+  }, [hydrated, token, refreshWorkspace, updateDelivery]);
 
   const enterAsGuest = useCallback(() => {
     setIsGuest(true);
     setUser(null);
-    setToken(null);
-  }, []);
+    applyToken(null);
+  }, [applyToken]);
 
   const signInSuccess = useCallback(
     async (nextUser: MobileUser, nextToken: string) => {
+      const previousOwner = ownerRef.current;
+      // Signing back in to the same account after it expired changes nothing.
+      if (previousOwner !== nextUser.id) {
+        const [savedDelivery, savedWorkspace] = await Promise.all([
+          loadJson<DeliveryState>(deliveryKey(nextUser.id)),
+          loadJson<Partial<SavedWorkspace>>(workspaceKey(nextUser.id)),
+        ]);
+        const account = savedDelivery ?? EMPTY_DELIVERY;
+        const saved = savedWorkspace ?? {};
+        if (previousOwner === GUEST) {
+          const merged = adoptGuest(account, deliveryRef.current);
+          showAccount(nextUser.id, merged, {
+            ...saved,
+            routes: mergeRoutes(routes, saved.routes ?? [], merged),
+            activeRouteId,
+            masteryMap: { ...saved.masteryMap, ...masteryMap },
+          });
+          saveJson(deliveryKey(nextUser.id), merged);
+          saveJson(deliveryKey(GUEST), EMPTY_DELIVERY);
+          saveJson(workspaceKey(GUEST), {});
+        } else {
+          showAccount(nextUser.id, account, saved);
+        }
+      }
+
       setUser(nextUser);
-      setToken(nextToken);
+      applyToken(nextToken);
       setIsGuest(false);
       setShowAuthModal(false);
       setAuthPromptReason(null);
@@ -350,31 +632,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       await refreshWorkspace(nextToken);
     },
-    [pendingAfterAuth, refreshWorkspace],
+    [activeRouteId, applyToken, masteryMap, pendingAfterAuth, refreshWorkspace, routes, showAccount],
   );
 
   const signOut = useCallback(() => {
+    const leaving = ownerRef.current;
+    // Unsent deliveries stay saved under this account and go out when it signs
+    // in again. Addresses and door codes do not stay on the phone.
+    saveJson(workspaceKey(leaving), { masteryMap });
+    showAccount(GUEST, EMPTY_DELIVERY, {});
     setUser(null);
-    setToken(null);
+    applyToken(null);
     setIsGuest(false);
-    setRoutes([DEMO_ROUTE]);
-    setLocations([]);
-    setDashboardStats({
-      myRoutesCount: 0,
-      locationsCount: 0,
-      deliveredCount: 0,
-      savedSharedCount: 0,
-      trainingRoundsCount: 0,
-      openIssuesCount: 0,
-    });
-    setRecentDeliveries([]);
-    setRecordedRounds([]);
-    setRuns([]);
-    setIssues([]);
-    setActiveRouteId(DEMO_ROUTE.id);
     setPreviewRoute(null);
     setPreviewLocation(null);
-  }, []);
+  }, [applyToken, masteryMap, showAccount]);
 
   const openAuthModal = useCallback((reason: string, onAuthed?: (tok: string) => Promise<void>) => {
     setAuthPromptReason(reason);
@@ -417,8 +689,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setPreviewLocation(null);
           setPreviewRoute(loaded);
           setRoutes((prev) => {
-            const exists = prev.some((r) => r.id === loaded.id);
-            return exists ? prev.map((r) => (r.id === loaded.id ? loaded : r)) : [loaded, ...prev];
+            const next = prev.some((r) => r.id === loaded.id)
+              ? prev.map((r) => (r.id === loaded.id ? loaded : r))
+              : [loaded, ...prev];
+            return mergeRoutes(prev, next, deliveryRef.current);
           });
           setActiveRouteId(loaded.id);
           void cacheRoutesInWatermelon([loaded]);
@@ -452,6 +726,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         'Sign in to save this route to your account and keep your stops synced.',
         async (tok) => {
           await api.saveCodeToAccount(apiUrl, tok, targetCode);
+          updateDelivery(unblock);
           await refreshWorkspace(tok);
         },
       );
@@ -460,7 +735,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       return { ok: false, message: err instanceof Error ? err.message : 'Could not save route.' };
     }
-  }, [apiUrl, previewRoute, refreshWorkspace, requireToken]);
+  }, [apiUrl, previewRoute, refreshWorkspace, requireToken, updateDelivery]);
 
   const savePreviewLocation = useCallback(async () => {
     if (!previewLocation?.shareCode) {
@@ -495,69 +770,62 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ) => {
       const targetRoute = routes.find((r) => r.id === activeRouteId) ?? routes[0];
       const stop = targetRoute?.stops.find((s) => s.id === stopId);
-
-      setRoutes((prev) =>
-        prev.map((r) =>
-          r.id !== targetRoute?.id
-            ? r
-            : {
-                ...r,
-                stops: r.stops.map((s) =>
-                  s.id === stopId
-                    ? {
-                        ...s,
-                        deliveryStatus: status,
-                        nextVisitNote: extra?.nextVisitNote ?? s.nextVisitNote,
-                      }
-                    : s,
-                ),
-              },
-        ),
-      );
-
-      if (targetRoute && !targetRoute.isDemo && stop && status !== 'PENDING' && targetRoute.versionId) {
-        const entry: PendingSyncEntry = {
-          id: `${stop.id}-${Date.now()}`,
-          routeId: targetRoute.id,
-          routeVersionId: targetRoute.versionId,
-          locationId: stop.locationId,
-          subscriptionId: stop.items[0]?.subscriptionId,
-          status,
-          notes: extra?.notes,
-          nextVisitNote: extra?.nextVisitNote,
-          reason: extra?.reason,
-          timestamp: new Date().toISOString(),
-        };
-        setPendingSync((prev) => [...prev.filter((e) => e.locationId !== stop.locationId), entry]);
-      }
+      if (!targetRoute || !stop) return;
+      updateDelivery((state) => markStop(state, targetRoute, stop, status, extra));
     },
-    [activeRouteId, routes],
+    [activeRouteId, routes, updateDelivery],
   );
+
+  const finishRound = useCallback(() => {
+    const target = routes.find((r) => r.id === activeRouteId) ?? routes[0];
+    if (target) updateDelivery((state) => finishRoundIn(state, target.id));
+  }, [activeRouteId, routes, updateDelivery]);
 
   const syncNow = useCallback(async () => {
     try {
       const ran = await requireToken(
         'Sign in to sync your offline deliveries and pull saved routes.',
         async (tok) => {
-          if (pendingSync.length > 0) {
-            await api.pushSyncQueue(apiUrl, tok, pendingSync);
-            setPendingSync([]);
-          }
+          await pushQueue(tok);
           await refreshWorkspace(tok);
         },
       );
       if (!ran) return { ok: false, message: 'Sign in required to sync with server.' };
+      if (deliveryRef.current.pending.some((e) => e.blocked)) {
+        return {
+          ok: false,
+          message:
+            'Some deliveries are on a route that is not saved to your account yet. Open that route and save it to sync them.',
+        };
+      }
       return { ok: true, message: 'All routes and deliveries synced.' };
     } catch (err) {
       return { ok: false, message: err instanceof Error ? err.message : 'Sync failed — queued offline.' };
     }
-  }, [apiUrl, pendingSync, refreshWorkspace, requireToken]);
+  }, [pushQueue, refreshWorkspace, requireToken]);
 
-  const activeRoute = routes.find((r) => r.id === activeRouteId) ?? routes[0] ?? DEMO_ROUTE;
+  const saveActiveRoute = useCallback(async () => {
+    const code = (routes.find((r) => r.id === activeRouteId) ?? routes[0])?.shareCode;
+    if (!code) return { ok: false, message: 'This route has no share code to save it with.' };
+    try {
+      await requireToken('Sign in to save this route and sync your deliveries.', async (tok) => {
+        await api.saveCodeToAccount(apiUrl, tok, code);
+        updateDelivery(unblock);
+      });
+    } catch (err) {
+      return { ok: false, message: err instanceof Error ? err.message : 'Could not save route.' };
+    }
+    return syncNow();
+  }, [activeRouteId, apiUrl, requireToken, routes, syncNow, updateDelivery]);
+
+  const shownRoutes = useMemo(() => withProgress(routes, delivery), [routes, delivery]);
+  const activeRoute =
+    shownRoutes.find((r) => r.id === activeRouteId) ?? shownRoutes[0] ?? DEMO_ROUTE;
 
   return (
     <AppContext.Provider
       value={{
+        hydrated,
         apiUrl,
         setApiUrl,
         user,
@@ -565,7 +833,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isGuest,
         showAuthModal,
         authPromptReason,
-        routes,
+        routes: shownRoutes,
         locations,
         dashboardStats,
         recentDeliveries,
@@ -574,11 +842,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         issues,
         preferences,
         activeRoute,
-        activeRouteId,
+        activeRouteId: activeRoute.id,
         setActiveRouteId,
         previewRoute,
         previewLocation,
-        pendingSync,
+        pendingSync: delivery.pending,
         lastSyncedAt,
         masteryMap,
         markMastery,
@@ -593,6 +861,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         savePreviewRoute,
         savePreviewLocation,
         recordStopStatus,
+        saveActiveRoute,
+        finishRound,
         syncNow,
       }}
     >

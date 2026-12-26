@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { createLocationAction, createLocationFromLinkAction } from '@/lib/actions';
 import ActionForm from '@/components/ActionForm';
@@ -10,17 +9,9 @@ export default async function NewLocationPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/locations', label: 'Locations' }}
         title="Add delivery location"
         subtitle="Creates a reusable delivery point that can be used by any future route."
-        actions={
-          <Link
-            href="/locations"
-            className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
-          >
-            Cancel
-          </Link>
-        }
       />
 
       <div className="max-w-2xl space-y-4">

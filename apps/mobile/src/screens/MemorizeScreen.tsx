@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import {
   Image,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Check,
   ChevronLeft,
@@ -48,7 +48,7 @@ export default function MemorizeScreen() {
 
   if (!current) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['bottom']}>
         <View style={styles.emptyWrap}>
           <Text style={styles.emptyText}>No stops in this route yet.</Text>
         </View>
@@ -73,7 +73,7 @@ export default function MemorizeScreen() {
   }));
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={{ marginBottom: 14 }}>
           <OsmRouteMap

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Route as RouteIcon } from 'lucide-react';
+import { Route as RouteIcon } from 'lucide-react';
 import { db } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { canSeeRun } from '@/lib/scope';
@@ -56,7 +56,7 @@ export default async function RunReportPage({
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/delivery-history', label: 'Delivery history' }}
         eyebrow={`Round report · ${status}`}
         title={run.routeVersion.route.name}
         subtitle={`v${run.routeVersion.versionNumber} · started ${when(run.startedAt)}${
@@ -64,13 +64,6 @@ export default async function RunReportPage({
         } · ${run.driver.firstName} ${run.driver.lastName}`}
         actions={
           <>
-            <Link
-              href="/delivery-history"
-              className="btn inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              All history
-            </Link>
             <Link
               href={`/routes/${run.routeVersion.routeId}`}
               className="btn inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"

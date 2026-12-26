@@ -57,7 +57,7 @@ export default function OsmRouteMap({
       driver: driverCoords,
       start: startPoint,
       end: endPoint,
-    }).replace(/<\//g, '<\\/');
+    }).replace(/</g, '\\u003c');
   }, [stops, routeGeometry, activeLegGeometry, driverCoords, startPoint, endPoint]);
 
   const html = useMemo(() => {
@@ -66,7 +66,7 @@ export default function OsmRouteMap({
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" />
 <style>
   html,body,#map,#fallback{margin:0;padding:0;width:100%;height:100%;background:#0b0f17;color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
   #fallback{display:none;flex-direction:column;align-items:center;justify-content:center;position:relative}
@@ -78,7 +78,7 @@ export default function OsmRouteMap({
 <div id="map"></div>
 <div id="fallback"></div>
 <div class="badge">MapLibre · OpenStreetMap · OSRM</div>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
 <script>
 (function(){
   const DATA = ${payloadJson};

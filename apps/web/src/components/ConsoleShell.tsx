@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
+import BottomNav from './BottomNav';
 import Sidebar from './Sidebar';
 
 /*
@@ -110,6 +111,8 @@ export default function ConsoleShell({
             {children}
           </div>
         </main>
+
+        <BottomNav onMore={() => setOpenForPath(pathname)} moreOpen={open} />
       </div>
     </div>
   );

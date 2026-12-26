@@ -23,13 +23,13 @@ export default async function TrainingRoutesPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/record', label: 'Record' }}
         title="Recorded rounds"
         subtitle="Rounds recorded by driving them once, ready to turn into shareable delivery routes."
         actions={
           <Link
             href="/record"
-            className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+            className="btn inline-flex items-center justify-center rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
           >
             Record new round
           </Link>
@@ -52,7 +52,7 @@ export default async function TrainingRoutesPage() {
               aside={
                 <Link
                   href={`/training-routes/${s.id}`}
-                  className="shrink-0 rounded-lg bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                  className="btn inline-flex items-center justify-center shrink-0 rounded-lg bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
                 >
                   Open
                 </Link>

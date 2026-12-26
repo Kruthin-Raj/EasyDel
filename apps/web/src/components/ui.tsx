@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ChevronLeft } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 
 /*
@@ -17,15 +18,27 @@ export function PageHeader({
   subtitle,
   eyebrow,
   actions,
+  back,
 }: {
   title: string;
   subtitle?: string;
   eyebrow?: string;
   actions?: ReactNode;
+  /** The page one level up. Set on every page that is not in the main menu. */
+  back?: { href: string; label: string };
 }) {
   return (
     <header className="relative flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
       <div className="min-w-0">
+        {back && (
+          <Link
+            href={back.href}
+            className="btn -ml-1 mb-2 flex w-fit items-center gap-1 rounded-lg pr-2 text-sm font-medium text-ink-dim transition-colors hover:text-ink"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden />
+            {back.label}
+          </Link>
+        )}
         {eyebrow && (
           <p className="eyebrow mb-2 inline-flex items-center gap-2 text-accent">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />

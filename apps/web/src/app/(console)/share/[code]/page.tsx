@@ -91,7 +91,7 @@ export default async function SharedRoutePage({
 
       return (
         <>
-          <PageHeader
+          <PageHeader back={{ href: '/share', label: 'Join by code' }}
             eyebrow={`Shared location · ${sharedLocation.shareCode ?? code}`}
             title={sharedLocation.name}
             subtitle={
@@ -102,7 +102,7 @@ export default async function SharedRoutePage({
             actions={
               <Link
                 href="/locations"
-                className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
               >
                 My locations
               </Link>
@@ -223,14 +223,14 @@ export default async function SharedRoutePage({
 
     return (
       <>
-        <PageHeader
+        <PageHeader back={{ href: '/share', label: 'Join by code' }}
           eyebrow="Shared code"
           title="Route or location not found"
           subtitle={`We could not find a route or location matching code “${code}”.`}
           actions={
             <Link
               href="/routes"
-              className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+              className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
             >
               My routes
             </Link>
@@ -306,7 +306,7 @@ export default async function SharedRoutePage({
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/share', label: 'Join by code' }}
         eyebrow={`Shared route · ${route.shareCode}`}
         title={route.name}
         subtitle={`Created by ${route.createdBy.firstName} ${route.createdBy.lastName} · ${when(route.createdAt)}`}
@@ -315,21 +315,21 @@ export default async function SharedRoutePage({
             <>
               <Link
                 href={`/routes/${route.id}/memorize`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+                className="btn inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
               >
                 <BookOpen className="h-4 w-4" aria-hidden />
                 Memorize route
               </Link>
               <Link
                 href={`/routes/${route.id}/run`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3.5 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                className="btn inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3.5 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
               >
                 <Play className="h-4 w-4" aria-hidden />
                 Deliver now
               </Link>
               <Link
                 href={`/routes/${route.id}`}
-                className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
               >
                 Open route
               </Link>
@@ -337,7 +337,7 @@ export default async function SharedRoutePage({
           ) : (
             <Link
               href="/routes"
-              className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+              className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
             >
               My routes
             </Link>

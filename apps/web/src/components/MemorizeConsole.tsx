@@ -243,7 +243,7 @@ export default function MemorizeConsole({
               setQuizMode((q) => !q);
               setRevealed(false);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ring-1 ring-inset transition-colors ${
+            className={`btn inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ring-1 ring-inset transition-colors ${
               quizMode
                 ? 'bg-accent text-accent-ink ring-accent'
                 : 'bg-surface-2 text-ink ring-line-bright hover:bg-panel-2'
@@ -266,7 +266,7 @@ export default function MemorizeConsole({
                 setUseGps(true);
               }
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ring-1 ring-inset transition-colors ${
+            className={`btn inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ring-1 ring-inset transition-colors ${
               useGps
                 ? 'bg-ok-dim text-ok ring-ok/40'
                 : 'bg-surface-2 text-ink-dim ring-line-bright hover:bg-panel-2 hover:text-ink'
@@ -283,7 +283,7 @@ export default function MemorizeConsole({
                 setMastered({});
                 selectStop(0);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-xs font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
+              className="btn inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-xs font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset
@@ -429,7 +429,7 @@ export default function MemorizeConsole({
                   <button
                     type="button"
                     onClick={() => setRevealed(true)}
-                    className="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+                    className="btn mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
                   >
                     <Eye className="h-4 w-4" />
                     Reveal stop details
@@ -532,7 +532,7 @@ export default function MemorizeConsole({
                 <button
                   type="button"
                   onClick={() => markStop('review')}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-warn-dim/70 px-3 py-3 text-sm font-semibold text-warn ring-1 ring-inset ring-warn/30 transition-colors hover:bg-warn-dim"
+                  className="btn inline-flex items-center justify-center gap-1.5 rounded-lg bg-warn-dim/70 px-3 py-3 text-sm font-semibold text-warn ring-1 ring-inset ring-warn/30 transition-colors hover:bg-warn-dim"
                 >
                   <MapPin className="h-4 w-4" />
                   Needs review
@@ -540,7 +540,7 @@ export default function MemorizeConsole({
                 <button
                   type="button"
                   onClick={() => markStop('got_it')}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ok px-3 py-3 text-sm font-semibold text-surface transition-colors hover:brightness-110"
+                  className="btn inline-flex items-center justify-center gap-1.5 rounded-lg bg-ok px-3 py-3 text-sm font-semibold text-surface transition-colors hover:brightness-110"
                 >
                   <Check className="h-4 w-4" />
                   Got it!
@@ -551,7 +551,7 @@ export default function MemorizeConsole({
                 href={`https://www.google.com/maps/dir/?api=1&destination=${current.latitude},${current.longitude}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-ink-dim transition-colors hover:border-line-bright hover:text-ink"
+                className="btn inline-flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-ink-dim transition-colors hover:border-line-bright hover:text-ink"
               >
                 <Navigation className="h-3.5 w-3.5" aria-hidden />
                 Optional secondary handoff: Google Maps
@@ -581,7 +581,7 @@ export default function MemorizeConsole({
             </div>
             <Link
               href={`/routes/${routeId}/run`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+              className="btn inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
             >
               <Play className="h-4 w-4" aria-hidden />
               Start delivery run

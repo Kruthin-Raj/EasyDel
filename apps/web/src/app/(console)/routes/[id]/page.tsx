@@ -111,21 +111,21 @@ export default async function RouteDetailPage({
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/routes', label: 'My routes' }}
         title={route.name}
         subtitle={`Created by ${route.createdBy.firstName} ${route.createdBy.lastName} on ${when(route.createdAt)}`}
         actions={
           <>
             <Link
               href={`/routes/${route.id}/memorize`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+              className="btn inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
             >
               <BookOpen className="h-4 w-4 text-accent" aria-hidden />
               Memorize route
             </Link>
             <Link
               href={`/routes/${route.id}/run`}
-              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+              className="btn inline-flex items-center justify-center rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
             >
               Deliver this route
             </Link>
@@ -133,22 +133,16 @@ export default async function RouteDetailPage({
               <>
                 <Link
                   href={`/routes/${route.id}/edit`}
-                  className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                  className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
                 >
                   Edit route
                 </Link>
                 <form action={reoptimizeRouteAction}>
                   <input type="hidden" name="routeId" value={route.id} />
-                  <Button>Re-optimise (new version)</Button>
+                  <Button variant="secondary">Re-optimise (new version)</Button>
                 </form>
               </>
             )}
-            <Link
-              href="/routes"
-              className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
-            >
-              My routes
-            </Link>
           </>
         }
       />

@@ -128,7 +128,7 @@ export async function GET(request: NextRequest) {
   }
 
   const email = googleUser.email?.trim().toLowerCase();
-  if (!email) {
+  if (!email || googleUser.email_verified === false) {
     return loginRedirect('oauth_no_email');
   }
 
@@ -148,6 +148,10 @@ export async function GET(request: NextRequest) {
           data: {
             emailVerified: true,
             emailVerifiedAt: new Date(),
+            // Nobody proved they own this address when that password was set, so
+            // it may be a stranger's. Google just proved who the owner is; they
+            // can set their own with "Forgot password".
+            passwordHash: null,
           },
         });
       }

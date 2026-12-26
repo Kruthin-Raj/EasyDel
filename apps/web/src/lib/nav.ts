@@ -13,6 +13,7 @@ export async function allowedNavHrefs(): Promise<string[]> {
  */
 export const ALL_NAV_HREFS = [
   '/',
+  '/deliver',
   '/routes',
   '/share',
   '/record',

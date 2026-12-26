@@ -33,7 +33,7 @@ pnpm --filter web test
 pnpm --filter web build
 ```
 
-Expect 91 tests passing and a build listing ~27 routes. If it fails here it
+Expect every test to pass and a build listing ~27 routes. If it fails here it
 will fail on Vercel too — fix it first.
 
 `pnpm check:env` is worth running before every deploy. It does more than check
@@ -339,8 +339,8 @@ Not blockers for deploying, but they matter once this is doing actual work:
 
 1. **Self-host OSRM.** `router.project-osrm.org` is a demo server — rate-limited,
    and its terms prohibit production use. Setup is in the README.
-2. **Rate-limit sign-in and code requests.** Nothing throttles repeated attempts
-   today.
+2. **Rate-limit web sign-up and share-code lookups.** Sign-in (web and app) and
+   the app's verification emails are limited; those two are not.
 3. **Reconsider open signup.** Anyone with the URL can register. They land as a
    `DELIVERY_AGENT`, which can't reach Settings or other people's routes, but
    they can see customer addresses.

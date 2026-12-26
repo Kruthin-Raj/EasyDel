@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { db } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { loadSettings, parseUserPreferences } from '@/lib/permissions';
@@ -48,17 +47,9 @@ export default async function NewRoutePage({
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/routes', label: 'My routes' }}
         title="New delivery route"
         subtitle="Stops are automatically arranged into the shortest path around your area."
-        actions={
-          <Link
-            href="/routes"
-            className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
-          >
-            Cancel
-          </Link>
-        }
       />
 
       {deliverable.length === 0 ? (

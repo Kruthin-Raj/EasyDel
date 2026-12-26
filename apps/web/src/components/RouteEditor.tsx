@@ -38,7 +38,7 @@ function Submit({
     <button
       type="submit"
       disabled={pending}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${styles[variant]}`}
+      className={`btn inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${styles[variant]}`}
     >
       {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
       {pending ? pendingLabel : label}
@@ -145,7 +145,7 @@ export default function RouteEditor({
             <input type="hidden" name="routeId" value={routeId} />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+              className="btn inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
             >
               <Shuffle className="h-4 w-4" aria-hidden />
               Re-optimise
@@ -397,7 +397,7 @@ export default function RouteEditor({
                       type="submit"
                       name="mode"
                       value="archive"
-                      className="inline-flex items-center justify-center rounded-lg bg-surface-2 px-4 py-2.5 text-sm font-semibold text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                      className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-4 py-2.5 text-sm font-semibold text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
                     >
                       Archive
                     </button>
@@ -405,7 +405,7 @@ export default function RouteEditor({
                       type="submit"
                       name="mode"
                       value="permanent"
-                      className="inline-flex items-center justify-center rounded-lg bg-bad-dim px-4 py-2.5 text-sm font-semibold text-bad ring-1 ring-inset ring-bad/40 transition-colors hover:bg-bad hover:text-surface"
+                      className="btn inline-flex items-center justify-center rounded-lg bg-bad-dim px-4 py-2.5 text-sm font-semibold text-bad ring-1 ring-inset ring-bad/40 transition-colors hover:bg-bad hover:text-surface"
                     >
                       Delete permanently
                     </button>

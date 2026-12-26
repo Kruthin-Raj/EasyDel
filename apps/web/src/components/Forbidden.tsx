@@ -53,13 +53,13 @@ export default function Forbidden({
             <div className="mt-5 flex flex-wrap gap-2">
               <Link
                 href="/"
-                className="inline-flex items-center justify-center rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+                className="btn inline-flex items-center justify-center rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
               >
-                Back to dashboard
+                Go to home
               </Link>
               <Link
                 href="/record"
-                className="inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
               >
                 Record a route
               </Link>

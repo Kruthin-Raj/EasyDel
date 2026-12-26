@@ -14,13 +14,13 @@
   "dependencies": {
     "@delivery/types": "workspace:*",
     "lucide-react": "^1.41.0",
-    "maplibre-gl": "4.7.1",
-    "next": "16.3.4",
+    "maplibre-gl": "5.24.2",
+    "next": "16.5.3",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "@delivery/database": "workspace:*",
     "@prisma/client": "^6.4.1",
-    "nodemailer": "^7.0.0"
+    "nodemailer": "^10.6.10"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -29,11 +29,11 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.4",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.2",
-    "@types/nodemailer": "^7.0.0",
+    "@types/nodemailer": "^8.0.0",
     "prisma": "^6.4.1"
   },
   "packageManager": "pnpm@11.21.0"

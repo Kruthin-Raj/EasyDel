@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard,
+  House,
+  Play,
   Building2,
   Route as RouteIcon,
   GraduationCap,
@@ -20,28 +21,20 @@ import {
   Mail,
 } from 'lucide-react';
 import { logoutAction } from '@/lib/auth-actions';
+import { activeNavHref } from '@/lib/nav-active';
 
 /*
- * Navigation grouped by workflow: creating & memorizing routes, managing
- * locations, reviewing deliveries/activity, and help/info.
+ * Ordered by how often a rider needs it: the daily loop first, then looking
+ * back at past work, then occasional set-up.
  */
-const GROUPS: { label: string; items: { name: string; href: string; icon: typeof LayoutDashboard }[] }[] = [
+const GROUPS: { label: string; items: { name: string; href: string; icon: typeof House }[] }[] = [
   {
-    label: 'Routes & Learning',
+    label: 'Every day',
     items: [
-      { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+      { name: 'Home', href: '/', icon: House },
+      { name: 'Deliver', href: '/deliver', icon: Play },
       { name: 'My routes', href: '/routes', icon: RouteIcon },
-      { name: 'Join by code', href: '/share', icon: Share2 },
       { name: 'Record a route', href: '/record', icon: CircleDot },
-      { name: 'Route from links', href: '/routes/from-links', icon: Link2 },
-      { name: 'Recorded rounds', href: '/training-routes', icon: GraduationCap },
-    ],
-  },
-  {
-    label: 'Locations',
-    items: [
-      { name: 'Locations', href: '/locations', icon: Building2 },
-      { name: 'Imports', href: '/imports', icon: Upload },
     ],
   },
   {
@@ -49,12 +42,22 @@ const GROUPS: { label: string; items: { name: string; href: string; icon: typeof
     items: [
       { name: 'Delivery history', href: '/delivery-history', icon: History },
       { name: 'Reports', href: '/reports', icon: BarChart3 },
-      { name: 'Settings', href: '/settings', icon: Sliders },
     ],
   },
   {
-    label: 'Help & Info',
+    label: 'Add routes & places',
     items: [
+      { name: 'Join by code', href: '/share', icon: Share2 },
+      { name: 'Route from links', href: '/routes/from-links', icon: Link2 },
+      { name: 'Recorded rounds', href: '/training-routes', icon: GraduationCap },
+      { name: 'Locations', href: '/locations', icon: Building2 },
+      { name: 'Imports', href: '/imports', icon: Upload },
+    ],
+  },
+  {
+    label: 'Account & help',
+    items: [
+      { name: 'Settings', href: '/settings', icon: Sliders },
       { name: 'About', href: '/about', icon: Info },
       { name: 'Contact us', href: '/contact', icon: Mail },
     ],
@@ -89,16 +92,10 @@ export default function Sidebar({
     items: group.items.filter((item) => allowed.has(item.href)),
   })).filter((group) => group.items.length > 0);
 
-  /*
-   * Only the most specific match highlights. A plain startsWith would light up
-   * both "Routes" and "Route from links" on /routes/from-links, so the longest
-   * matching href wins.
-   */
-  const activeHref = groups
-    .flatMap((g) => g.items)
-    .map((item) => item.href)
-    .filter((href) => (href === '/' ? pathname === '/' : pathname.startsWith(href)))
-    .sort((a, b) => b.length - a.length)[0];
+  const activeHref = activeNavHref(
+    pathname,
+    groups.flatMap((g) => g.items.map((item) => item.href)),
+  );
   const initials = `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase() || '?';
 
   return (
@@ -116,7 +113,7 @@ export default function Sidebar({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 pb-4">
+      <div className="flex-1 overflow-y-auto px-3 pb-4 pt-4">
         {groups.map((group) => (
           <div key={group.label} className="mb-5">
             <p className="eyebrow px-3 pb-2 text-ink-faint">{group.label}</p>
@@ -132,7 +129,7 @@ export default function Sidebar({
                       // min-h-11 gives a 44px touch target on the drawer, the
                       // minimum both Apple and Google specify. The desktop rail
                       // is pointer-driven and stays compact.
-                      className={`group relative flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors lg:min-h-0 ${
+                      className={`btn group relative flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors lg:min-h-0 ${
                         isActive
                           ? 'bg-panel-2 font-medium text-ink'
                           : 'text-ink-dim hover:bg-panel/70 hover:text-ink'
@@ -166,7 +163,7 @@ export default function Sidebar({
         <Link
           href="/download-app"
           onClick={onNavigate}
-          className="mb-2 flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-dim transition-colors hover:bg-panel-2 hover:text-ink lg:min-h-0"
+          className="btn mb-2 flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-dim transition-colors hover:bg-panel-2 hover:text-ink lg:min-h-0"
         >
           <Smartphone className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden />
           <span>Agent app</span>
@@ -189,7 +186,7 @@ export default function Sidebar({
         <form action={logoutAction}>
           <button
             type="submit"
-            className="mt-1 flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-dim transition-colors hover:bg-panel-2 hover:text-ink lg:min-h-0"
+            className="btn mt-1 flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-dim transition-colors hover:bg-panel-2 hover:text-ink lg:min-h-0"
           >
             <LogOut className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden />
             <span>Sign out</span>

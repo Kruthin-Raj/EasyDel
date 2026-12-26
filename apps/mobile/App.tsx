@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -28,6 +29,7 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function MainTabs() {
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -35,9 +37,10 @@ function MainTabs() {
         tabBarStyle: {
           backgroundColor: COLORS.panel,
           borderTopColor: COLORS.border,
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
+          // Clears the phone's own navigation bar, which varies by device.
+          height: 64 + insets.bottom,
+          paddingBottom: 4 + insets.bottom,
+          paddingTop: 4,
         },
         tabBarActiveTintColor: COLORS.accent,
         tabBarInactiveTintColor: COLORS.inkFaint,
@@ -61,10 +64,11 @@ function MainTabs() {
 }
 
 function RootShell() {
-  const { user, isGuest, enterAsGuest, showAuthModal, authPromptReason, closeAuthModal } = useApp();
+  const { hydrated, user, isGuest, enterAsGuest, showAuthModal, authPromptReason, closeAuthModal } = useApp();
   const [splashDone, setSplashDone] = useState(false);
 
-  if (!splashDone) {
+  // Wait for saved data too, or a signed-in rider would glimpse the login screen.
+  if (!splashDone || !hydrated) {
     return <SplashIntro onDone={() => setSplashDone(true)} />;
   }
 
@@ -105,9 +109,11 @@ function RootShell() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <StatusBar style="light" />
-      <RootShell />
-    </AppProvider>
+    <SafeAreaProvider>
+      <AppProvider>
+        <StatusBar style="light" />
+        <RootShell />
+      </AppProvider>
+    </SafeAreaProvider>
   );
 }

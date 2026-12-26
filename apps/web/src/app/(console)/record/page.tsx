@@ -51,7 +51,7 @@ export default async function RecordPage() {
             </p>
             <Link
               href={`/record/${active.id}`}
-              className="mt-5 inline-flex items-center justify-center rounded-lg bg-accent px-4 py-3 text-base font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+              className="btn mt-5 inline-flex items-center justify-center rounded-lg bg-accent px-4 py-3 text-base font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
             >
               Resume recording
             </Link>

@@ -39,7 +39,7 @@ export default function GoogleSignInButton({
     <div className="w-full">
       <a
         href={href}
-        className="group relative flex w-full items-center justify-center gap-3 rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-medium text-ink shadow-xs transition-colors hover:border-line-bright hover:bg-panel-2"
+        className="btn group relative flex w-full items-center justify-center gap-3 rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-medium text-ink shadow-xs transition-colors hover:border-line-bright hover:bg-panel-2"
       >
         <GoogleIcon className="h-4 w-4 shrink-0 transition-transform group-hover:scale-105" />
         <span>{text}</span>

@@ -66,7 +66,7 @@ export default async function TrainingSessionPage({
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/training-routes', label: 'Recorded rounds' }}
         eyebrow="Recorded round"
         title={session.routeName}
         subtitle={`Recorded by ${session.trainee.firstName} ${session.trainee.lastName}${
@@ -74,14 +74,6 @@ export default async function TrainingSessionPage({
             ? `, riding with ${session.mentor.firstName} ${session.mentor.lastName}`
             : ''
         } on ${when(session.startedAt)}`}
-        actions={
-          <Link
-            href="/training-routes"
-            className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
-          >
-            All rounds
-          </Link>
-        }
       />
 
       {finished && (
@@ -114,7 +106,7 @@ export default async function TrainingSessionPage({
               </p>
               <Link
                 href={`/routes/${session.generatedRouteId}`}
-                className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+                className="btn inline-flex items-center justify-center rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
               >
                 Open the route
               </Link>

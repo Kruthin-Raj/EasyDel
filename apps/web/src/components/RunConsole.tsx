@@ -85,7 +85,7 @@ function ActionButton({
     <button
       type="submit"
       disabled={pending}
-      className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]}`}
+      className={`btn inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]}`}
     >
       {pending ? (
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -267,14 +267,14 @@ export default function RunConsole({
       {/*
         Fixed rather than in flow: appearing inline would push the next stop's
         action buttons down the instant after a tap, which is exactly when a
-        thumb is heading for them. Sits above the safe-area inset so it clears
-        the iOS home bar.
+        thumb is heading for them. On phones it sits just above the bottom tab
+        bar.
       */}
       {bagNote && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-xl bg-surface-2/97 px-4 py-3 text-sm text-ink shadow-2xl ring-1 ring-inset ring-accent/40 backdrop-blur"
+          className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] lg:bottom-3 z-40 mx-auto max-w-md rounded-xl bg-surface-2/97 px-4 py-3 text-sm text-ink shadow-2xl ring-1 ring-inset ring-accent/40 backdrop-blur"
         >
           <span className="flex items-start gap-2.5">
             <Backpack className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
@@ -515,7 +515,7 @@ export default function RunConsole({
                   setOpenedAtAction(panelOutcome);
                   setPanel(activePanel === 'skip' ? 'none' : 'skip');
                 }}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-surface-2 px-3 py-3 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                className="btn inline-flex items-center justify-center gap-2 rounded-lg bg-surface-2 px-3 py-3 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
               >
                 <SkipForward className="h-4 w-4" aria-hidden />
                 Skip
@@ -526,7 +526,7 @@ export default function RunConsole({
                   setOpenedAtAction(panelOutcome);
                   setPanel(activePanel === 'failed' ? 'none' : 'failed');
                 }}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-surface-2 px-3 py-3 text-sm font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
+                className="btn inline-flex items-center justify-center gap-2 rounded-lg bg-surface-2 px-3 py-3 text-sm font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
               >
                 <TriangleAlert className="h-4 w-4" aria-hidden />
                 Failed
@@ -537,7 +537,7 @@ export default function RunConsole({
                   setOpenedAtAction(panelOutcome);
                   setPanel(activePanel === 'issue' ? 'none' : 'issue');
                 }}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-surface-2 px-3 py-3 text-sm font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
+                className="btn inline-flex items-center justify-center gap-2 rounded-lg bg-surface-2 px-3 py-3 text-sm font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2 hover:text-ink"
               >
                 <TriangleAlert className="h-4 w-4" aria-hidden />
                 Problem
@@ -548,7 +548,7 @@ export default function RunConsole({
               href={`https://www.google.com/maps/dir/?api=1&destination=${current.latitude},${current.longitude}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-ink-dim transition-colors hover:border-line-bright hover:text-ink"
+              className="btn inline-flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-ink-dim transition-colors hover:border-line-bright hover:text-ink"
             >
               <Navigation className="h-3.5 w-3.5" aria-hidden />
               Optional secondary handoff: Open turn-by-turn in Google Maps
@@ -766,7 +766,7 @@ export default function RunConsole({
         </label>
         <button
           type="submit"
-          className="w-full rounded-lg bg-bad-dim px-4 py-3 text-sm font-semibold text-bad ring-1 ring-inset ring-bad/40 transition-colors hover:bg-bad hover:text-surface"
+          className="btn inline-flex items-center justify-center w-full rounded-lg bg-bad-dim px-4 py-3 text-sm font-semibold text-bad ring-1 ring-inset ring-bad/40 transition-colors hover:bg-bad hover:text-surface"
         >
           Cancel this run
         </button>

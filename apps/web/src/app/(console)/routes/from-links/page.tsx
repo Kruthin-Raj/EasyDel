@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { currentUserWith, parseCheckpointTypes } from '@/lib/permissions';
 import { db } from '@/lib/db';
 import {
@@ -36,18 +35,10 @@ export default async function RouteFromLinksPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/routes', label: 'My routes' }}
         eyebrow="New route"
         title="Build a route from map links"
         subtitle="Share each house from Google Maps, paste the links here, and get an optimised round trip back."
-        actions={
-          <Link
-            href="/routes"
-            className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
-          >
-            All routes
-          </Link>
-        }
       />
 
       <Notice>

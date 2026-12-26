@@ -31,7 +31,7 @@ export default async function ResetPasswordPage({
         </div>
         <Link
           href="/forgot-password"
-          className="inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+          className="btn inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
         >
           Request a new link
         </Link>

@@ -33,7 +33,7 @@ export default async function SettingsPage() {
         actions={
           <Link
             href="/contact"
-            className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+            className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
           >
             Need help? Contact us
           </Link>

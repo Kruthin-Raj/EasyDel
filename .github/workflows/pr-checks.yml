@@ -76,8 +76,13 @@ jobs:
           pnpm --filter @delivery/database typecheck
           pnpm --filter web exec tsc --noEmit
 
-      - name: Run Vitest unit + integration tests (139 tests)
+      - name: Run Vitest unit + integration tests
         run: pnpm --filter web test
+
+      - name: Typecheck and test the mobile app
+        run: |
+          pnpm --filter mobile exec tsc --noEmit
+          pnpm --filter mobile test
 
       - name: Build Next.js production bundle
         run: pnpm --filter web build

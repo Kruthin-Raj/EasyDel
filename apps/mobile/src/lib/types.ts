@@ -182,14 +182,27 @@ export type ActiveRecordingSession = {
 
 export type PendingSyncEntry = {
   id: string;
+  runId: string;
   routeId: string;
   routeVersionId: string;
   locationId: string;
-  subscriptionId?: string;
-  status: 'DELIVERED' | 'FAILED' | 'SKIPPED';
+  /** PENDING undoes an outcome the server may already have. */
+  status: DeliveryStatus;
   notes?: string;
   nextVisitNote?: string;
   reason?: string;
-  recordedDistance?: number | null;
+  timestamp: string;
+  /** The server may already hold an earlier outcome for this stop. */
+  onServer: boolean;
+  /** Has been sent at least once, whether or not a reply came back. */
+  attempted: boolean;
+  /** Refused because the route is not saved to this account. */
+  blocked: boolean;
+};
+
+export type PendingFinish = {
+  runId: string;
+  routeId: string;
+  routeVersionId: string;
   timestamp: string;
 };

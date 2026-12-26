@@ -7,6 +7,7 @@ import type {
   MobileRoute,
   MobileUser,
   ParsedLinkRow,
+  PendingFinish,
   PendingSyncEntry,
   RecentDeliverySummary,
   RecordedRoundSummary,
@@ -18,10 +19,27 @@ function cleanBaseUrl(raw: string): string {
   return raw.trim().replace(/\/$/, '');
 }
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly needsVerification: boolean,
+  ) {
+    super(message);
+  }
+}
+
 async function parseJson<T>(res: Response): Promise<T> {
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  const data = (await res.json().catch(() => ({}))) as T & {
+    error?: string;
+    needsVerification?: boolean;
+  };
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw new ApiError(
+      data.error || `Request failed (${res.status})`,
+      res.status,
+      data.needsVerification === true,
+    );
   }
   return data;
 }
@@ -37,9 +55,10 @@ function authHeaders(token: string) {
 export async function loginOrSignUp(
   baseUrl: string,
   payload: {
-    mode: 'login' | 'signup';
+    mode: 'login' | 'signup' | 'verify';
     email: string;
     password: string;
+    code?: string;
     firstName?: string;
     lastName?: string;
   },
@@ -254,11 +273,12 @@ export async function pushSyncQueue(
   baseUrl: string,
   token: string,
   entries: PendingSyncEntry[],
-): Promise<{ synced: number }> {
+  finished: PendingFinish[],
+): Promise<{ synced: number; rejected?: { id: string | null; reason: string }[] }> {
   const res = await fetch(`${cleanBaseUrl(baseUrl)}/api/mobile/runs/sync`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ entries }),
+    body: JSON.stringify({ entries, finished }),
   });
   return parseJson(res);
 }

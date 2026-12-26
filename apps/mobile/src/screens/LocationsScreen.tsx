@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  SafeAreaView,
   ScrollView,
   Share,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Edit3, KeyRound, MapPin, Pause, Play, Plus, Search, Share2, Upload } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
 import {
@@ -184,7 +184,7 @@ export default function LocationsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.headRow}>
           <Text style={styles.title}>Locations ({locations.length})</Text>

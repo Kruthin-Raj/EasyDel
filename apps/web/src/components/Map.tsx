@@ -51,6 +51,23 @@ function markerElement(m: MapMarker) {
   return el;
 }
 
+/**
+ * Built from text nodes, never an HTML string: names and addresses are typed by
+ * users and shown to anyone they share a route with.
+ */
+function popupContent(m: MapMarker): HTMLElement {
+  const root = document.createElement('div');
+  const name = document.createElement('strong');
+  name.textContent = m.name;
+  root.append(name);
+  if (m.subtitle) {
+    const subtitle = document.createElement('span');
+    subtitle.textContent = m.subtitle;
+    root.append(document.createElement('br'), subtitle);
+  }
+  return root;
+}
+
 export default function LiveMap({
   markers = [],
   /** GeoJSON LineString coordinates as [lng, lat] pairs. */
@@ -93,9 +110,7 @@ export default function LiveMap({
       new maplibregl.Marker({ element: markerElement(m) })
         .setLngLat([m.lng, m.lat])
         .setPopup(
-          new maplibregl.Popup({ offset: 18, closeButton: false }).setHTML(
-            `<strong>${m.name}</strong>${m.subtitle ? `<br><span>${m.subtitle}</span>` : ''}`,
-          ),
+          new maplibregl.Popup({ offset: 18, closeButton: false }).setDOMContent(popupContent(m)),
         )
         .addTo(instance),
     );

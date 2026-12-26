@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { allowedNavHrefs, ALL_NAV_HREFS } from './nav';
+import { activeNavHref, quickTabFor } from './nav-active';
 import { buildSessionCookie, safeNextPath, SELF_SIGNUP_ROLE, type SessionUser } from './auth';
 import {
   bagReminderKey,
@@ -49,6 +50,7 @@ describe('navigation destinations', () => {
   it('includes every route-recording, sharing, location, delivery, and support link', () => {
     expect(ALL_NAV_HREFS).toEqual([
       '/',
+      '/deliver',
       '/routes',
       '/share',
       '/record',
@@ -62,6 +64,28 @@ describe('navigation destinations', () => {
       '/about',
       '/contact',
     ]);
+  });
+});
+
+describe('which nav item is highlighted', () => {
+  it('maps every page to one bottom-bar tab', () => {
+    expect(quickTabFor('/')).toBe('home');
+    expect(quickTabFor('/routes')).toBe('routes');
+    expect(quickTabFor('/routes/abc/edit')).toBe('routes');
+    expect(quickTabFor('/share/K7M9P2X4')).toBe('routes');
+    expect(quickTabFor('/deliver')).toBe('deliver');
+    expect(quickTabFor('/routes/abc/run')).toBe('deliver');
+    expect(quickTabFor('/record/abc')).toBe('record');
+    expect(quickTabFor('/training-routes/abc')).toBe('record');
+    expect(quickTabFor('/settings')).toBe('more');
+  });
+
+  it('highlights only the most specific menu entry', () => {
+    expect(activeNavHref('/', ALL_NAV_HREFS)).toBe('/');
+    expect(activeNavHref('/routes/from-links', ALL_NAV_HREFS)).toBe('/routes/from-links');
+    expect(activeNavHref('/routes/abc', ALL_NAV_HREFS)).toBe('/routes');
+    expect(activeNavHref('/routes/abc/run', ALL_NAV_HREFS)).toBe('/deliver');
+    expect(activeNavHref('/download-app', ALL_NAV_HREFS)).toBeUndefined();
   });
 });
 

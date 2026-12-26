@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { db } from './db';
 import { POST as authPost, GET as authGet, PATCH as authPatch } from '../app/api/mobile/auth/route';
 import { GET as shareGet } from '../app/api/mobile/share/[code]/route';
@@ -19,7 +19,44 @@ const TAG = 'mobile-api-test';
 const EMAIL_OWNER = `${TAG}-owner@easydel.invalid`;
 const EMAIL_RIDER = `${TAG}-rider@easydel.invalid`;
 
+// Captures codes instead of emailing them, whatever SMTP settings are present.
+const mail = vi.hoisted(() => ({ sent: [] as { to: string; text: string }[] }));
+vi.mock('./mailer', async (original) => ({
+  ...(await original<typeof import('./mailer')>()),
+  sendMail: async (message: { to: string; text: string }) => {
+    mail.sent.push(message);
+    return { ok: true };
+  },
+}));
+
+function auth(body: Record<string, unknown>, ip = '203.0.113.7') {
+  return authPost(
+    new Request('http://localhost/api/mobile/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
+      body: JSON.stringify(body),
+    }),
+  );
+}
+
+const RIDER = { firstName: 'Sam', lastName: 'Rider', email: EMAIL_RIDER, password: 'RiderPassword99!' };
+
+/** Signs the rider up the way the app does: account, emailed code, then token. */
+async function signUpRider() {
+  const pending = await auth({ mode: 'signup', ...RIDER });
+  expect(pending.status).toBe(403);
+  const body = (await pending.json()) as { needsVerification: boolean; token?: string; error: string };
+  expect(body.needsVerification).toBe(true);
+  expect(body.token).toBeUndefined();
+  const code = mail.sent.at(-1)!.text.match(/\b\d{6}\b/)![0];
+  return auth({ mode: 'verify', email: RIDER.email, password: RIDER.password, code });
+}
+
 async function cleanup() {
+  mail.sent.length = 0;
+  await db.emailVerificationCode.deleteMany({
+    where: { OR: [{ email: { in: [EMAIL_OWNER, EMAIL_RIDER] } }, { email: { startsWith: 'limit:' } }] },
+  });
   const users = await db.user.findMany({
     where: { email: { in: [EMAIL_OWNER, EMAIL_RIDER] } },
     select: { id: true },
@@ -197,20 +234,8 @@ describe('Mobile sync API & direct APK release endpoint', () => {
     );
     expect(unauthSave.status).toBe(401);
 
-    // 3. Mobile sign-up returns a valid Bearer token
-    const signupRes = await authPost(
-      new Request('http://localhost/api/mobile/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'signup',
-          firstName: 'Sam',
-          lastName: 'Rider',
-          email: EMAIL_RIDER,
-          password: 'RiderPassword99!',
-        }),
-      }),
-    );
+    // 3. Mobile sign-up returns a Bearer token once the emailed code is confirmed
+    const signupRes = await signUpRider();
     expect(signupRes.status).toBe(200);
     const { token, user: rider } = (await signupRes.json()) as {
       token: string;
@@ -325,19 +350,7 @@ describe('Mobile sync API & direct APK release endpoint', () => {
       data: { routeVersionId: ver.id, deliveryLocationId: sharedLoc.id, sequence: 1 },
     });
 
-    const signupRes = await authPost(
-      new Request('http://localhost/api/mobile/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'signup',
-          firstName: 'Sam',
-          lastName: 'Rider',
-          email: EMAIL_RIDER,
-          password: 'RiderPassword99!',
-        }),
-      }),
-    );
+    const signupRes = await signUpRider();
     const { token } = (await signupRes.json()) as { token: string };
 
     // Create location, toggle status, build route from links, record round, edit, settings & contact
@@ -538,4 +551,50 @@ describe('Mobile sync API & direct APK release endpoint', () => {
     );
     expect(pwChangeRes.status).toBe(200);
   }, 90_000);
+
+  it('gives no token until the emailed code is confirmed, with the right password', async () => {
+    expect((await auth({ mode: 'signup', ...RIDER })).status).toBe(403);
+    expect((await db.user.findUnique({ where: { email: EMAIL_RIDER } }))?.emailVerified).toBe(false);
+    const code = mail.sent.at(-1)!.text.match(/\b\d{6}\b/)![0];
+    const wrong = code === '000000' ? '111111' : '000000';
+
+    const verify = (over: object) =>
+      auth({ mode: 'verify', email: RIDER.email, password: RIDER.password, code, ...over });
+    expect((await verify({ code: wrong })).status).toBe(400);
+    expect((await verify({ password: 'SomeoneElse99!' })).status).toBe(401);
+    expect((await db.user.findUnique({ where: { email: EMAIL_RIDER } }))?.emailVerified).toBe(false);
+
+    // Signing in before verifying sends a fresh code rather than a token.
+    const early = await auth({ mode: 'login', ...RIDER });
+    expect(early.status).toBe(403);
+    expect(((await early.json()) as { needsVerification: boolean }).needsVerification).toBe(true);
+
+    const fresh = mail.sent.at(-1)!.text.match(/\b\d{6}\b/)![0];
+    expect((await verify({ code: fresh })).status).toBe(200);
+    expect((await auth({ mode: 'login', ...RIDER })).status).toBe(200);
+    expect((await auth({ mode: 'signup', ...RIDER })).status).toBe(409);
+  }, 60_000);
+
+  it('blocks repeated wrong passwords without locking the owner out elsewhere', async () => {
+    await db.user.create({
+      data: {
+        email: EMAIL_RIDER,
+        passwordHash: await hashPassword(RIDER.password),
+        firstName: 'Sam',
+        lastName: 'Rider',
+        role: 'DELIVERY_AGENT',
+        emailVerified: true,
+      },
+    });
+    const guess = () => auth({ mode: 'login', email: EMAIL_RIDER, password: 'Wrong-guess-1' });
+    for (let i = 0; i < 10; i++) expect((await guess()).status).toBe(401);
+    expect((await guess()).status).toBe(429);
+    // Even the right password waits on that network, but works from another one.
+    expect((await auth({ mode: 'login', ...RIDER })).status).toBe(429);
+    expect((await auth({ mode: 'login', ...RIDER }, '198.51.100.9')).status).toBe(200);
+    // A successful sign-in uses up none of the limits, including the shared one.
+    await db.emailVerificationCode.deleteMany({ where: { email: { startsWith: 'limit:' } } });
+    await auth({ mode: 'login', ...RIDER });
+    expect(await db.emailVerificationCode.count({ where: { email: { startsWith: 'limit:' } } })).toBe(0);
+  }, 60_000);
 });

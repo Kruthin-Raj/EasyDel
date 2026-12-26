@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BarChart3,
   BookOpen,
@@ -79,7 +79,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {/* Header */}
         <View style={styles.header}>
@@ -88,7 +88,11 @@ export default function HomeScreen() {
               {user ? `Hi, ${user.firstName}` : 'EasyDel Guest'}
             </Text>
             <Text style={styles.subGreeting}>
-              {isGuest ? 'Guest preview · sign in to save & record' : 'Everything synced offline'}
+              {isGuest
+                ? 'Guest preview · sign in to save & record'
+                : pendingSync.length > 0
+                  ? `${pendingSync.length} change${pendingSync.length === 1 ? '' : 's'} waiting to sync`
+                  : 'All deliveries synced'}
             </Text>
           </View>
 

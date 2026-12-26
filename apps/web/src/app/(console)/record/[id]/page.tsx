@@ -93,7 +93,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={{ href: '/record', label: 'Record' }}
         eyebrow="Recording"
         title={session.routeName}
         subtitle="Tap Add checkpoint at every house. Everything saves as you go."
@@ -102,7 +102,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
             <input type="hidden" name="sessionId" value={session.id} />
             <button
               type="submit"
-              className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-bad-dim hover:text-bad"
+              className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink-dim ring-1 ring-inset ring-line-bright transition-colors hover:bg-bad-dim hover:text-bad"
             >
               Abandon round
             </button>

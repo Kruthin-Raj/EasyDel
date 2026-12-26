@@ -104,19 +104,19 @@ export default async function RoutesPage({
           <>
             <Link
               href="/routes/from-links"
-              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+              className="btn inline-flex items-center justify-center rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
             >
               Route from map links
             </Link>
             <Link
               href="/record"
-              className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+              className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
             >
               Record by driving
             </Link>
             <Link
               href="/routes/new"
-              className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+              className="btn inline-flex items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
             >
               From saved locations
             </Link>
@@ -197,7 +197,7 @@ export default async function RoutesPage({
                   <Link
                     key={tab.id}
                     href={filterHref(tab.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`btn inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                       active
                         ? 'bg-accent text-accent-ink font-semibold'
                         : 'bg-surface-2 text-ink-dim ring-1 ring-inset ring-line hover:text-ink'
@@ -221,7 +221,7 @@ export default async function RoutesPage({
               />
               <button
                 type="submit"
-                className="shrink-0 rounded-lg bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                className="btn inline-flex items-center justify-center shrink-0 rounded-lg bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
               >
                 Search
               </button>
@@ -301,13 +301,13 @@ export default async function RoutesPage({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Link
                         href={`/routes/${r.id}/memorize`}
-                        className="rounded-md bg-surface-2 px-2 py-1 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                        className="btn inline-flex items-center justify-center rounded-md bg-surface-2 px-2 py-1 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
                       >
                         Memorize
                       </Link>
                       <Link
                         href={`/routes/${r.id}/run`}
-                        className="rounded-md bg-accent px-2 py-1 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
+                        className="btn inline-flex items-center justify-center rounded-md bg-accent px-2 py-1 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-bright"
                       >
                         Deliver
                       </Link>
@@ -315,7 +315,7 @@ export default async function RoutesPage({
                         <>
                           <Link
                             href={`/routes/${r.id}/edit`}
-                            className="rounded-md bg-surface-2 px-2 py-1 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
+                            className="btn inline-flex items-center justify-center rounded-md bg-surface-2 px-2 py-1 text-xs font-medium text-ink ring-1 ring-inset ring-line-bright transition-colors hover:bg-panel-2"
                           >
                             Edit
                           </Link>

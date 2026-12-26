@@ -1,5 +1,6 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { db } from './db';
 import { createSession, destroySession, safeNextPath, SELF_SIGNUP_ROLE } from './auth';
@@ -10,6 +11,7 @@ import {
   issueResetToken,
   consumeResetToken,
 } from './tokens';
+import { clearLoginAttempts, clientIp, loginLimits, takeAttempt, TOO_MANY_LOGINS } from './rate-limit';
 import { sendMail, verificationEmail, passwordResetEmail, smtpConfigured } from './mailer';
 
 /*
@@ -222,6 +224,9 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
 
   if (!email || !password) return { error: 'Email and password are required.' };
 
+  const ip = clientIp(await headers());
+  if (!(await takeAttempt(loginLimits(email, ip)))) return { error: TOO_MANY_LOGINS };
+
   const user = await db.user.findUnique({
     where: { email },
     select: { id: true, passwordHash: true, emailVerified: true },
@@ -232,6 +237,7 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
   // One message for both wrong email and wrong password, so the form cannot be
   // used to discover which addresses are registered.
   if (!user || !passwordOk) return { error: 'Invalid email or password.' };
+  await clearLoginAttempts(email, ip);
 
   // Correct credentials but unverified: send them to finish verification
   // rather than refusing with a dead end.
